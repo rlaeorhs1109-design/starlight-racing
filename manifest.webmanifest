@@ -2,10 +2,9 @@
   "id": "/starlight-racing/",
   "name": "STARLIGHT RACING – 별빛 무한의 탑",
   "short_name": "별빛 무한의 탑",
-  "start_url": "/starlight-racing/index.html",
+  "start_url": "/starlight-racing/launch.html",
   "scope": "/starlight-racing/",
   "display": "standalone",
-  "orientation": "landscape",
   "background_color": "#201044",
   "theme_color": "#201044",
   "icons": [

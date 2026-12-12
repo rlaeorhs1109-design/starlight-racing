@@ -924,8 +924,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='
 $('musicToggle').onclick=()=>{musicOn=!musicOn;storage.setItem('star_music',musicOn?'1':'0');$('musicToggle').textContent=musicOn?'♫':'♪ ×'};
 
 $('newGame').onclick=()=>{
-  if(!confirm('새 게임을 시작하면 저장된 층과 장식이 모두 초기화돼요.
-아빠에게 먼저 물어봤나요?'))return;
+  if(!confirm('새 게임을 시작하면 저장된 층과 장식이 모두 초기화돼요.\n아빠에게 먼저 물어봤나요?'))return;
   if(!confirm('정말 1층부터 처음 다시 시작할까요?'))return;
   floor=1;shards=0;owned=[];
   for(const [k,v] of Object.entries({star_final_floor:1,star_final_shards:0,star_final_owned:'[]',star_final_complete:0}))storage.setItem(k,v);

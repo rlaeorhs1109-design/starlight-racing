@@ -1,24 +1,23 @@
 {
-  "id": "/starlight-racing/",
-  "name": "STARLIGHT RACING – 별빛 무한의 탑",
+  "name": "STARLIGHT RACING · 별빛 무한의 탑",
   "short_name": "별빛 무한의 탑",
-  "start_url": "/starlight-racing/launch.html",
-  "scope": "/starlight-racing/",
+  "description": "포롱과 루미의 협동 3D 레이싱 PWA",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#201044",
+  "orientation": "landscape",
+  "background_color": "#15102e",
   "theme_color": "#201044",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     }
   ]
 }

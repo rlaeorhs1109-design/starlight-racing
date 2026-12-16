@@ -1,13 +1,18 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'v1_2';
+const CACHE_NAME = CACHE_PREFIX + 'v1_3_modular';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './launch.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './config/game.config.json',
+  './config/shop.config.json',
+  './config/config.fallback.js',
+  './assets/data/characters_rig.js',
+  './assets/data/scenery_pack.js',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', event => {

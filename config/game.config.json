@@ -1,0 +1,258 @@
+{
+  "version": "v1.3-modular",
+  "title": "STARLIGHT RACING · 별빛 무한의 탑",
+  "maxDpr": 1.35,
+  "defaultDurationSec": 40,
+  "parentPinTaps": 5,
+  "storageKeys": {
+    "floor": "star_final_floor",
+    "shards": "star_final_shards",
+    "owned": "star_final_owned",
+    "music": "star_music"
+  },
+  "seasons": [
+    {
+      "index": 0,
+      "floorRange": [
+        1,
+        100
+      ],
+      "name": "🏃 시즌 1 러너",
+      "world": "별빛 마을",
+      "vehicle": "운동화 러너",
+      "speedMult": 1.25,
+      "palette": {
+        "ground": [
+          0.45,
+          0.76,
+          0.4
+        ],
+        "road": [
+          0.82,
+          0.64,
+          0.49
+        ],
+        "edge": [
+          1.0,
+          0.89,
+          0.67
+        ],
+        "leaf": [
+          0.27,
+          0.73,
+          0.49
+        ],
+        "roof": [
+          0.69,
+          0.34,
+          0.67
+        ]
+      },
+      "props": [
+        "house.gltf",
+        "tree_oak",
+        "market.gltf",
+        "tree_detailed",
+        "watchtower.gltf",
+        "detail_forestA.gltf"
+      ],
+      "landmark": "castle.gltf"
+    },
+    {
+      "index": 1,
+      "floorRange": [
+        101,
+        200
+      ],
+      "name": "🛴 시즌 2 킥보드",
+      "world": "캔디 왕국",
+      "vehicle": "킥보드",
+      "speedMult": 1.38,
+      "palette": {
+        "ground": [
+          0.95,
+          0.64,
+          0.79
+        ],
+        "road": [
+          0.78,
+          0.44,
+          0.64
+        ],
+        "edge": [
+          1.0,
+          0.91,
+          0.77
+        ],
+        "leaf": [
+          0.98,
+          0.48,
+          0.69
+        ],
+        "roof": [
+          0.49,
+          0.75,
+          0.94
+        ]
+      },
+      "props": [
+        "cake-birthday",
+        "cupcake",
+        "donut-sprinkles",
+        "ice-cream",
+        "candy-bar",
+        "muffin"
+      ],
+      "landmark": "cake-birthday"
+    },
+    {
+      "index": 2,
+      "floorRange": [
+        201,
+        300
+      ],
+      "name": "🚲 시즌 3 자전거",
+      "world": "구름 도시",
+      "vehicle": "자전거",
+      "speedMult": 1.48,
+      "palette": {
+        "ground": [
+          0.69,
+          0.85,
+          0.96
+        ],
+        "road": [
+          0.44,
+          0.68,
+          0.86
+        ],
+        "edge": [
+          0.91,
+          0.98,
+          1.0
+        ],
+        "leaf": [
+          0.89,
+          0.97,
+          1.0
+        ],
+        "roof": [
+          0.53,
+          0.56,
+          0.89
+        ]
+      },
+      "props": [
+        "watchtower.gltf",
+        "castle.gltf",
+        "house.gltf",
+        "tree_pineRoundA",
+        "market.gltf",
+        "detail_treeA.gltf"
+      ],
+      "landmark": "castle.gltf"
+    },
+    {
+      "index": 3,
+      "floorRange": [
+        301,
+        400
+      ],
+      "name": "🏎️ 시즌 4 카트",
+      "world": "우주 정거장",
+      "vehicle": "카트",
+      "speedMult": 1.6,
+      "palette": {
+        "ground": [
+          0.15,
+          0.19,
+          0.34
+        ],
+        "road": [
+          0.25,
+          0.32,
+          0.52
+        ],
+        "edge": [
+          0.36,
+          0.94,
+          1.0
+        ],
+        "leaf": [
+          0.48,
+          0.46,
+          0.83
+        ],
+        "roof": [
+          0.68,
+          0.45,
+          0.94
+        ]
+      },
+      "props": [
+        "rocket_baseA",
+        "corridor",
+        "rocket_topA",
+        "corridor_cornerRound",
+        "chimney_detailed",
+        "barrels"
+      ],
+      "landmark": "rocket_baseA"
+    }
+  ],
+  "courseNames": [
+    [
+      "반짝이 숲길",
+      "별사탕 언덕",
+      "달빛 버섯길",
+      "은하수 개울",
+      "무지개 광장",
+      "솜구름 터널",
+      "별가루 협곡",
+      "요정의 정원",
+      "오로라 다리",
+      "반딧불 골짜기"
+    ],
+    [
+      "젤리 롤러코스터",
+      "마시멜로 협곡",
+      "캔디 지그재그",
+      "초코 분수길",
+      "솜사탕 회전로",
+      "막대사탕 다리",
+      "젤리빈 미로",
+      "카라멜 급경사",
+      "쿠키 성벽길",
+      "슈가 크리스털"
+    ],
+    [
+      "구름 위 산책로",
+      "바람개비 고개",
+      "천둥 구름길",
+      "무중력 정원",
+      "새벽 안개다리",
+      "하늘섬 순환로",
+      "비눗방울 터널",
+      "바람의 계단",
+      "푸른 노을길",
+      "솜구름 폭포"
+    ],
+    [
+      "달 기지 외곽로",
+      "토성 고리길",
+      "혜성 추적 코스",
+      "우주 엘리베이터",
+      "화성 크레이터",
+      "별자리 회랑",
+      "성운 미로",
+      "위성 도킹로",
+      "블랙홀 가장자리",
+      "은하 관문"
+    ]
+  ],
+  "models": {
+    "useExternalGlb": false,
+    "porong": "./assets/models/PORONG_V4.glb",
+    "lumi": "./assets/models/LUMI_V4.glb"
+  }
+}

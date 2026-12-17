@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="STARLIGHT RACING INFINITE TOWER v1.3 PWA">
-<title>STARLIGHT RACING · INFINITE TOWER v1.3</title>
+<meta name="description" content="STARLIGHT RACING INFINITE TOWER MASTER 29-04 PWA">
+<title>STARLIGHT RACING · 별빛 무한의 탑 (MASTER 29-04)</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/icon-512.png">
 <style>
@@ -91,6 +91,104 @@ canvas{width:100%;height:100%;display:block}
 @media(max-width:1000px){#courseName{display:none}.hud{gap:3px;padding:6px 8px}.stats{gap:3px}.pill{padding:5px 7px}}
 @media(max-height:500px){#intro .card p{margin:4px 0;font-size:12px}.hero{margin:4px auto}.hero img{height:clamp(56px,18vh,92px)}.card h1{font-size:22px}.btn{padding:8px 14px}.hud .stats{justify-content:center}.progress{top:48px}.toast{top:92px;font-size:14px}#powerStatus{top:65px}#pauseOpen{bottom:104px!important}}
 @media(orientation:portrait){.hud .stats{justify-content:center}.progress{top:94px}#powerStatus{top:114px}.toast{top:144px}}
+
+.leftDock{position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:22px;background:#1a2448cc;border:2px solid #9ee8dc88;box-shadow:0 8px 24px #0b102988;backdrop-filter:blur(6px)}
+.dockBtn{cursor:pointer;border:1px solid #ffffff33;border-radius:15px;padding:9px 11px;min-width:74px;background:linear-gradient(155deg,#334982,#24325c);color:#fff;font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .14s,box-shadow .14s}
+.dockBtn:hover{transform:translateY(-2px);box-shadow:0 4px 12px #ffe8a244}
+.dockBtn b{font-size:16px}
+.lobbyLaunchBar{position:fixed;z-index:8;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.launchBigBtn{cursor:pointer;border:3px solid #fff6c2;border-radius:22px;padding:13px 28px;background:linear-gradient(180deg,#ffea92,#f39d42);color:#47243f;font-size:clamp(16px,2vw,21px);font-weight:1000;box-shadow:0 7px 0 #9e4b36,0 14px 28px #0d082699}
+.launchBigBtn:active{transform:translateY(4px);box-shadow:0 3px 0 #9e4b36}
+.lobbySubPill{background:#182144d8;border:1px solid #ffe8a288;border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800;color:#ffeeb8}
+#shop.sideShop{justify-content:flex-end;align-items:center;background:linear-gradient(90deg,transparent 0%,#100a2a14 48%,#100a2a99 100%);padding:14px}
+#shop.sideShop .card{width:min(440px,48vw);max-height:90vh;margin-right:max(8px,env(safe-area-inset-right));background:linear-gradient(155deg,#253868f0,#472d78f0);backdrop-filter:blur(10px);padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#shop.sideShop .card h1{font-size:clamp(18px,2.2vw,24px);margin:0;text-align:left}
+.shopHeaderRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shopSummaryBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#ffffff1c;border:1px solid #ffe8a255;border-radius:14px;padding:8px 11px;font-size:12px;font-weight:900;color:#ffe8a2}
+.shopMiniBtn{cursor:pointer;border:1px solid #ffffff3d;border-radius:10px;padding:4px 9px;background:#ffffff18;color:#fff;font-size:11px;font-weight:800;transition:all .12s}
+.shopMiniBtn:hover:not(:disabled){background:#ffffff2e}
+.shopMiniBtn.active{background:#ffe485;color:#3d223b;border-color:#fff5c4}
+.shopMiniBtn:disabled{opacity:.45;cursor:not-allowed}
+.shopPreviewBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#141d3d88;border-radius:12px;padding:6px 8px}
+.shopPreviewGroup{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.shopTabs{display:flex;gap:5px;flex-wrap:wrap}
+.shopTabBtn{cursor:pointer;border:1px solid #ffffff30;border-radius:999px;padding:5px 10px;background:#ffffff12;color:#e4eaff;font-size:11px;font-weight:900;transition:all .12s}
+.shopTabBtn.active{background:linear-gradient(180deg,#ffea92,#f3a749);color:#42233c;border-color:#fff6c2}
+.shopScroll{overflow:auto;padding-right:2px;max-height:48vh}
+.charPickRow{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.charPickBtn{flex:1;max-width:220px;cursor:pointer;border-radius:20px;padding:12px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;text-align:center;transition:all .15s}
+.charPickBtn.active{border-color:#ffe485;background:#ffe48524;box-shadow:0 0 18px #ffe48555}
+.charPickBtn b{display:block;font-size:16px;color:#ffe8a2}
+.charPickBtn small{display:block;font-size:12px;color:#dce8ff;margin-top:3px}
+.shopGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0;text-align:left}
+.shopItemCard{background:#ffffff14;border:1px solid #ffffff30;border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;transition:border-color .15s,box-shadow .15s,background .15s}
+.shopItemCard.equipped{border:2px solid #ffe485;background:linear-gradient(150deg,#ffe48524,#7de6d21a);box-shadow:0 0 14px #ffe48533}
+.shopItemTop{font-size:13px;font-weight:900;color:#fff;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.shopItemMeta{font-size:11px;color:#d6e4ff;line-height:1.35;margin-top:2px}
+.shopBadge{display:inline-block;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:900;background:#7de6d233;color:#9df8dc}
+.shopBadge.eq{background:#ffe48538;color:#ffe996}
+.shopFooterRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+#towerMap .card{width:min(620px,95vw);padding:18px 20px;background:linear-gradient(160deg,#1e2e5ef5,#3d266ef5);border:3px solid #ffe8ae}
+.mapHeaderRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mapHeaderRow h1{margin:0;font-size:clamp(20px,3.2vw,28px);text-align:left}
+.mapHeroBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(110deg,#ffe48528,#7de6d224);border:2px solid #ffe485;text-align:left;margin-bottom:10px}
+.mapHeroLeft{display:flex;align-items:center;gap:10px}
+.mapHeroAvatar{width:54px;height:54px;object-fit:contain;border-radius:14px;background:#16204499;padding:4px;border:2px solid #ffe485;box-shadow:0 0 14px #ffe48566;flex-shrink:0}
+.mapHeroTitle{font-size:16px;font-weight:1000;color:#ffeeb0}
+.mapHeroSub{font-size:12px;color:#e4eeff;margin-top:2px}
+.mapNextHint{font-size:11px;color:#9df8dc;font-weight:800;margin-top:3px}
+.mapOverallWrap{margin-bottom:12px;text-align:left}
+.mapOverallHead{display:flex;justify-content:space-between;font-size:11px;font-weight:900;color:#dce8ff;margin-bottom:5px}
+.mapOverallTrack{position:relative;height:12px;border-radius:999px;background:#101938cc;border:1px solid #ffffff38;overflow:visible}
+.mapOverallFill{height:100%;border-radius:999px;background:linear-gradient(90deg,#78e6bc,#ff9dcb,#9edaff,#ffe485);transition:width .25s ease}
+.mapOverallPin{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#ffe485;border:3px solid #fff;box-shadow:0 0 0 4px #ffe48555,0 0 14px #ffe485;animation:mapPulse 1.5s infinite}
+@keyframes mapPulse{0%,100%{box-shadow:0 0 0 3px #ffe48566,0 0 12px #ffe485}50%{box-shadow:0 0 0 8px #ffe48522,0 0 20px #ffe485}}
+.mapPathWrap{position:relative;padding:6px 0 6px 34px;display:flex;flex-direction:column;gap:9px}
+.mapSpine{position:absolute;left:13px;top:16px;bottom:16px;width:6px;border-radius:999px;background:#ffffff24;overflow:hidden}
+.mapSpineFill{position:absolute;left:0;right:0;bottom:0;border-radius:999px;background:linear-gradient(0deg,#78e6bc,#ff9dcb,#9edaff,#ffe485)}
+.mapRowCard{position:relative;padding:11px 13px;border-radius:16px;background:#ffffff14;border:1px solid #ffffff2b;text-align:left;transition:transform .15s}
+.mapRowCard.doneSeason{border-color:#78e6bc88;background:linear-gradient(90deg,#78e6bc1e,#ffffff0d)}
+.mapRowCard.activeSeason{border:2px solid #ffe485;background:linear-gradient(100deg,#ffe4852b,#7de6d222);box-shadow:0 0 18px #ffe48538}
+.mapRowCard.lockedSeason{opacity:.76}
+.mapNodeDot{position:absolute;left:-29px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:#2d3d70;border:3px solid #9bb4e8;z-index:2}
+.mapRowCard.doneSeason .mapNodeDot{background:#78e6bc;border-color:#eafff7}
+.mapRowCard.activeSeason .mapNodeDot{width:22px;height:22px;left:-31px;background:#ffe485;border-color:#fff;animation:mapPulse 1.5s infinite}
+.mapRowTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mapSeasonTitle{font-size:14px;font-weight:1000;color:#fff;display:flex;align-items:center;gap:6px}
+.mapSeasonSub{font-size:11px;color:#dce8ff;margin-top:2px}
+.mapMarker{font-weight:1000;padding:4px 10px;border-radius:999px;font-size:11px;background:#ffffff24;color:#dce8ff;white-space:nowrap}
+.mapMarker.done{background:#78e6bc33;color:#a8ffdf;border:1px solid #78e6bc88}
+.mapMarker.current{background:linear-gradient(180deg,#ffea92,#f3a749);color:#3d223b;box-shadow:0 0 12px #ffe48577}
+.mapSeasonBarWrap{margin-top:8px}
+.mapSeasonTrack{position:relative;height:8px;border-radius:999px;background:#0e1634b8;border:1px solid #ffffff26}
+.mapSeasonFill{height:100%;border-radius:999px;background:linear-gradient(90deg,#7de6d2,#ffe485)}
+.mapSeasonPin{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#ffe485;border:2px solid #fff;box-shadow:0 0 10px #ffe485}
+.mapMilestones{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:#d6e4ff;font-weight:800}
+.mapMilestones span.reached{color:#9df8dc}
+.mapMilestones span.here{color:#ffe485;font-weight:1000;text-decoration:underline}
+.mapSummitTag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;color:#ffe8a2;background:#ffffff1a;border-radius:999px;padding:3px 10px;margin-bottom:4px}
+@media(max-width:760px){
+  .leftDock{top:auto;bottom:max(78px,env(safe-area-inset-bottom));transform:none;flex-direction:row;left:50%;transform:translateX(-50%);padding:6px;gap:5px}
+  .dockBtn{min-width:62px;padding:7px 8px}
+  #shop.sideShop .card{width:min(360px,92vw);margin:0 auto}
+  .shopGrid{grid-template-columns:1fr}
+}
+
+
+.modal:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.charPickGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.charPickCard{cursor:pointer;border-radius:20px;padding:12px;border:2px solid #ffffff44;background:linear-gradient(150deg,#ffffff1c,#ffffff08);color:#fff;text-align:center;transition:transform .14s,box-shadow .14s,border-color .14s}
+.charPickCard:hover{transform:translateY(-2px)}
+.charPickCard.active{border-color:#ffe485;background:linear-gradient(150deg,#ffe48533,#7de6d21c);box-shadow:0 0 18px #ffe48566}
+.charPickCard .charBadgeIcon{font-size:28px;display:block;margin-bottom:4px}
+.charPickCard .charPortrait{width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 4px;filter:drop-shadow(0 4px 8px #0c062288)}
+.charPickCard b{display:block;font-size:16px;color:#ffe8a2}
+.charPickCard small{display:block;font-size:12px;color:#e3eeff;margin-top:3px}
+.modalActions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.btn.ghost{background:#ffffff1c;color:#e6dcff;border:1px solid #ffffff44;box-shadow:none}
+.btn.ghost:hover{background:#ffffff2e}
+body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,body.lobby-mode #shopOpen{display:none!important}
+
 </style>
 </head>
 <body>
@@ -122,18 +220,40 @@ canvas{width:100%;height:100%;display:block}
   </div>
   <button id="pauseOpen" class="btn alt">Ⅱ 일시정지</button>
 
-  <div class="modal" id="intro">
+  
+  <nav class="leftDock" id="leftDock" aria-label="메인 메뉴">
+    <button class="dockBtn" id="dockTower" type="button"><b>🏰</b><span>무한의 탑</span></button>
+    <button class="dockBtn" id="dockShop" type="button"><b>🎀</b><span>꾸미기 상점</span></button>
+    <button class="dockBtn" id="dockMap" type="button"><b>🗺️</b><span>탑 지도</span></button>
+    <button class="dockBtn" id="dockModel" type="button"><b>✨</b><span>블렌더 3D</span></button>
+    <button class="dockBtn" id="dockNew" type="button"><b>🔄</b><span>새 게임</span></button>
+  </nav>
+  <div class="lobbyLaunchBar" id="lobbyLaunchBar">
+    <div class="lobbySubPill" id="lobbyStatusPill">현재 1층 · 별빛 마을 · ✨ 0 조각</div>
+    <button class="launchBigBtn" id="enterTowerModalBtn" type="button">🚀 게임속으로 출발</button>
+  </div>
+
+  <div class="modal hidden" id="intro" aria-hidden="true">
     <div class="card">
       <h1 id="introTitle">별빛 무한의 탑</h1>
-      <div class="hero">
-        <article><img alt="포롱 일러스트" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iIzU1ZDhjMCIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzQ5Mzk2YyIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzQ5Mzk2YyIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNDkzOTZjIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiM5MzczZTciIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>포롱 · 언니</b><small>첫 번째 도전</small></article>
-        <article><img alt="루미 일러스트" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>루미 · 동생</b><small>두 번째 도전</small></article>
+      <div class="charPickGrid" id="charSelectRow" role="radiogroup" aria-label="캐릭터 선택">
+        <button class="charPickCard active" id="pickPorong" type="button" role="radio" aria-checked="true">
+          <img class="charPortrait" id="pickPorongImg" alt="포롱 언니">
+          <b>👑 포롱 · 언니</b>
+          <small>협동 첫째 · 솔로 단독 선택</small>
+        </button>
+        <button class="charPickCard" id="pickLumi" type="button" role="radio" aria-checked="false">
+          <img class="charPortrait" id="pickLumiImg" alt="루미 동생">
+          <b>🌸 루미 · 동생</b>
+          <small>협동 둘째 · 솔로 단독 선택</small>
+        </button>
       </div>
-      <p><b>포롱과 루미의 협동 레이싱!</b><br>언니가 먼저 달리고, 동생도 반드시 이어서 도전해요.<br>코인과 별을 모으고, 버섯 장애물을 점프로 피하세요.<br>네 개의 마법 세계를 지나 끝없이 이어지는 모험!</p>
-      <button class="btn" id="start" type="button">협동 시작 / 이어하기</button>
-      <button class="btn alt" id="soloStart" type="button">솔로 모드 (언니 단독)</button>
-      <button class="btn alt" id="towerMapIntro" type="button">무한의 탑 지도</button>
-      <button class="btn alt" id="newGame" type="button">새 게임</button>
+      <p>1~100층 운동화 · 101~200층 킥보드 · 201~300층 자전거 · 301~400층 카트!<br>둘이 함께할 땐 <b>협동 모드</b>, 한 명만 달릴 땐 선택한 캐릭터로 <b>솔로 모드</b>를 즐겨보세요.</p>
+      <div class="modalActions">
+        <button class="btn" id="start" type="button">🤝 협동 시작 / 이어하기</button>
+        <button class="btn alt" id="soloStart" type="button">⭐ 솔로 모드 (포롱 · 언니 단독)</button>
+        <button class="btn ghost" id="introClose" type="button">← 로비로 돌아가기</button>
+      </div>
       <p id="saveNotice" class="small"></p>
       <p class="small">태블릿 가로 화면 권장 · 키보드: ← → 이동 · Space 점프</p>
     </div>
@@ -149,13 +269,17 @@ canvas{width:100%;height:100%;display:block}
     </div>
   </div>
 
-  <div class="modal hidden" id="shop">
+  <div class="modal hidden" id="shop" aria-hidden="true">
     <div class="card">
-      <h1>🎀 별빛 꾸미기 상점</h1>
-      <p>별빛 조각으로 캐릭터 장식을 골라보세요.</p>
+      <div class="shopHeaderRow">
+        <h1>🎀 별빛 꾸미기 상점</h1>
+        <button class="shopMiniBtn" id="shopCloseTop" type="button" aria-label="상점 닫기">✕ 닫기</button>
+      </div>
       <div id="shopItems"></div>
-      <p class="small">구매한 꾸미기는 이 기기에 저장됩니다.</p>
-      <button class="btn" id="shopClose">닫기</button>
+      <div class="shopFooterRow">
+        <span class="small" id="shopSaveHint">구매·착용 정보는 자동 저장돼요.</span>
+        <button class="btn" id="shopClose" type="button" style="padding:8px 16px;margin:0;font-size:13px">완료</button>
+      </div>
     </div>
   </div>
 
@@ -170,18 +294,21 @@ canvas{width:100%;height:100%;display:block}
   <button class="btn" id="towerSkip">건너뛰기 ▶</button>
 </section>
 
-<section id="towerMap" hidden>
+<section id="towerMap" hidden aria-hidden="true">
   <div class="card">
-    <h1>✨ 별빛 무한의 탑 지도</h1>
+    <div class="mapHeaderRow">
+      <h1>✨ 별빛 무한의 탑 지도</h1>
+      <button class="shopMiniBtn" id="towerMapCloseTop" type="button" aria-label="탑 지도 닫기">✕ 닫기</button>
+    </div>
     <div id="towerMapRows"></div>
-    <button class="btn" id="towerMapClose">닫기</button>
+    <button class="btn" id="towerMapClose" type="button" style="margin-top:10px">닫기</button>
   </div>
 </section>
 
 <button id="testBadge" hidden>⚙ 테스트 모드</button>
 <section id="adminPanel" hidden>
   <div class="adminCard">
-    <h2>⚙ 부모님 테스트 모드 (v1.3)</h2>
+    <h2>⚙ 부모님 테스트 모드 (v1.6)</h2>
     <p>테스트 진행과 보상은 실제 저장에 반영되지 않습니다.</p>
     <div id="adminInfo"></div>
     <div id="adminFloors">
@@ -218,6 +345,7 @@ canvas{width:100%;height:100%;display:block}
 <script src="./config/config.fallback.js"></script>
 <script src="./assets/data/characters_rig.js"></script>
 <script src="./assets/data/scenery_pack.js"></script>
+<script src="./assets/js/glb_slot_loader.js"></script>
 <script>
 (()=>{'use strict';
 let persistentSave=true;
@@ -299,16 +427,119 @@ function part(mesh,x,y,z,sx,sy,sz,col,ry=0,rx=0){
 const ASSETS = window.STARLIGHT_ASSETS || [[], {}];
 let GAME_CFG = window.STARLIGHT_DEFAULT_CONFIG || {};
 let SHOP_CFG = window.STARLIGHT_DEFAULT_SHOP || { items: [] };
+let onGameConfigLoaded = null;
+let onShopCatalogLoaded = null;
 (async () => {
   try {
     const [r1, r2] = await Promise.all([
       fetch('./config/game.config.json'),
       fetch('./config/shop.config.json')
     ]);
-    if (r1.ok) GAME_CFG = await r1.json();
-    if (r2.ok) SHOP_CFG = await r2.json();
+    if (r1.ok) {
+      GAME_CFG = await r1.json();
+      if (typeof onGameConfigLoaded === 'function') onGameConfigLoaded();
+    }
+    if (r2.ok) {
+      SHOP_CFG = await r2.json();
+      if (typeof onShopCatalogLoaded === 'function') onShopCatalogLoaded();
+    }
   } catch (e) {}
 })();
+
+const DEFAULT_SEASONS = [
+  {
+    index: 0, floorRange: [1, 100], name: '🏃 시즌 1 러너', world: '별빛 마을', vehicle: '운동화 러너', vehicleId: 'runner', speedMult: 1.25,
+    palette: { ground: [.45,.76,.40], road: [.82,.64,.49], edge: [1,.89,.67], leaf: [.27,.73,.49], roof: [.69,.34,.67] },
+    props: ['house.gltf','tree_oak','market.gltf','tree_detailed','watchtower.gltf','detail_forestA.gltf'], landmark: 'castle.gltf'
+  },
+  {
+    index: 1, floorRange: [101, 200], name: '🛴 시즌 2 킥보드', world: '캔디 왕국', vehicle: '킥보드', vehicleId: 'kickboard', speedMult: 1.38,
+    palette: { ground: [.95,.64,.79], road: [.78,.44,.64], edge: [1,.91,.77], leaf: [.98,.48,.69], roof: [.49,.75,.94] },
+    props: ['cake-birthday','cupcake','donut-sprinkles','ice-cream','candy-bar','muffin'], landmark: 'cake-birthday'
+  },
+  {
+    index: 2, floorRange: [201, 300], name: '🚲 시즌 3 자전거', world: '구름 도시', vehicle: '자전거', vehicleId: 'bicycle', speedMult: 1.48,
+    palette: { ground: [.69,.85,.96], road: [.44,.68,.86], edge: [.91,.98,1], leaf: [.89,.97,1], roof: [.53,.56,.89] },
+    props: ['watchtower.gltf','castle.gltf','house.gltf','tree_pineRoundA','market.gltf','detail_treeA.gltf'], landmark: 'castle.gltf'
+  },
+  {
+    index: 3, floorRange: [301, 400], name: '🏎️ 시즌 4 카트', world: '우주 정거장', vehicle: '카트', vehicleId: 'kart', speedMult: 1.60,
+    palette: { ground: [.15,.19,.34], road: [.25,.32,.52], edge: [.36,.94,1], leaf: [.48,.46,.83], roof: [.68,.45,.94] },
+    props: ['rocket_baseA','corridor','rocket_topA','corridor_cornerRound','chimney_detailed','barrels'], landmark: 'rocket_baseA'
+  }
+];
+const DEFAULT_VEHICLE_MOUNTS = {
+  runner: {
+    id: 'runner', label: '운동화 러너', meshKind: 'XX', rideClip: 'RunCycle', lobbyClip: 'Idle',
+    characterOffset: { x: 0, y: 0, z: 0 }, vehicleOffset: { x: 0, y: 0, z: 0 },
+    characterScale: 1, vehicleScale: 1,
+    facingYaw: { race: Math.PI, lobby: 0, modelYawOffset: 0 },
+    groundY: 0, shadowScale: [.58, .025, .43], cosmeticYOffset: 0,
+    cameraOffset: { lobbyY: 2.15, lobbyZ: 4.75, lookY: 1.08 }
+  },
+  kickboard: {
+    id: 'kickboard', label: '킥보드', meshKind: 'KB', rideClip: 'KickboardRide', lobbyClip: 'KickboardRide',
+    characterOffset: { x: 0, y: 0, z: 0 }, vehicleOffset: { x: 0, y: 0, z: 0 },
+    characterScale: 1, vehicleScale: 1,
+    facingYaw: { race: Math.PI, lobby: 0, modelYawOffset: 0 },
+    groundY: 0, shadowScale: [.68, .025, .85], cosmeticYOffset: .08,
+    cameraOffset: { lobbyY: 2.25, lobbyZ: 5.05, lookY: 1.12 }
+  },
+  bicycle: {
+    id: 'bicycle', label: '자전거', meshKind: 'BK', rideClip: 'BicycleRide', lobbyClip: 'BicycleRide',
+    characterOffset: { x: 0, y: 0, z: 0 }, vehicleOffset: { x: 0, y: 0, z: 0 },
+    characterScale: 1, vehicleScale: 1,
+    facingYaw: { race: Math.PI, lobby: 0, modelYawOffset: 0 },
+    groundY: 0, shadowScale: [.72, .025, 1.05], cosmeticYOffset: .14,
+    cameraOffset: { lobbyY: 2.35, lobbyZ: 5.25, lookY: 1.16 }
+  },
+  kart: {
+    id: 'kart', label: '카트', meshKind: 'KT', rideClip: 'KartDrive', lobbyClip: 'KartDrive',
+    characterOffset: { x: 0, y: 0, z: 0 }, vehicleOffset: { x: 0, y: 0, z: 0 },
+    characterScale: 1, vehicleScale: 1,
+    facingYaw: { race: Math.PI, lobby: 0, modelYawOffset: 0 },
+    groundY: 0, shadowScale: [1.05, .025, 1.25], cosmeticYOffset: -.10,
+    cameraOffset: { lobbyY: 2.30, lobbyZ: 5.45, lookY: 1.02 }
+  }
+};
+const SEASON_VEHICLE_IDS = ['runner', 'kickboard', 'bicycle', 'kart'];
+function getVehicleMountById(vehicleId) {
+  const base = DEFAULT_VEHICLE_MOUNTS[vehicleId] || DEFAULT_VEHICLE_MOUNTS.runner;
+  const cfg = (GAME_CFG && GAME_CFG.vehicleMounts && GAME_CFG.vehicleMounts[vehicleId]) || {};
+  return {
+    ...base, ...cfg,
+    characterOffset: { ...base.characterOffset, ...(cfg.characterOffset || {}) },
+    vehicleOffset: { ...base.vehicleOffset, ...(cfg.vehicleOffset || {}) },
+    facingYaw: { ...base.facingYaw, ...(cfg.facingYaw || {}) },
+    cameraOffset: { ...base.cameraOffset, ...(cfg.cameraOffset || {}) },
+    shadowScale: Array.isArray(cfg.shadowScale) ? cfg.shadowScale : base.shadowScale
+  };
+}
+function getSeasonByIndex(idx) {
+  const sn = ((idx % 4) + 4) % 4;
+  const base = DEFAULT_SEASONS[sn];
+  const cfg = (GAME_CFG && Array.isArray(GAME_CFG.seasons) && GAME_CFG.seasons[sn]) || {};
+  const vehicleId = cfg.vehicleId || base.vehicleId || SEASON_VEHICLE_IDS[sn];
+  return {
+    ...base, ...cfg,
+    index: sn,
+    vehicleId,
+    speedMult: Number.isFinite(Number(cfg.speedMult)) ? Number(cfg.speedMult) : base.speedMult,
+    palette: { ...base.palette, ...(cfg.palette || {}) },
+    props: (Array.isArray(cfg.props) && cfg.props.length) ? cfg.props : base.props,
+    landmark: cfg.landmark || base.landmark
+  };
+}
+function getFloorState(f) {
+  const safeFloor = Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(Number(f) || 1)));
+  const cycle = Math.floor((safeFloor - 1) / 400);
+  const floorInCycle = ((safeFloor - 1) % 400) + 1;
+  const seasonIndex = Math.floor((floorInCycle - 1) / 100); // 0: 1~100, 1: 101~200, 2: 201~300, 3: 301~400
+  const localFloor = ((floorInCycle - 1) % 100) + 1;
+  const season = getSeasonByIndex(seasonIndex);
+  const mount = getVehicleMountById(season.vehicleId);
+  return { floor: safeFloor, cycle, adventureNum: cycle + 1, floorInCycle, seasonIndex, localFloor, season, mount };
+}
 
 
 const decode=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
@@ -328,31 +559,103 @@ const rigMeshes=ASSETS[0].map(([kind,color,v,i])=>{
 const clips=ASSETS[1];
 for(const c of Object.values(clips))for(const v of Object.values(c))v[2]=decode(v[2],Float32Array);
 const identityBones=new Float32Array(352);for(let i=0;i<22;i++)identityBones.set(I(),i*16);
+const glbSlots=window.StarlightGlbSlotManager?new window.StarlightGlbSlotManager(gl):null;
+let modelModePref=storage.getItem('star_final_model_mode')||'auto'; // 'auto' | 'glb' | 'builtin'
+let lastRenderUsedGlb=false;
+function isExternalGlbEnabled(){
+  if(modelModePref==='builtin')return false;
+  if(modelModePref==='glb')return true;
+  return !!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.useExternalGlb);
+}
+function getExternalGlbUrl(charIdx,vehicleId){
+  const m=GAME_CFG&&GAME_CFG.models;
+  if(!m)return null;
+  const entry=charIdx===1?m.lumi:m.porong;
+  if(!entry)return null;
+  if(typeof entry==='string')return entry;
+  return entry[vehicleId]||entry.runner||null;
+}
+function syncModelToggleUi(){
+  const btn=$('dockModel');
+  if(!btn)return;
+  const on=isExternalGlbEnabled();
+  btn.innerHTML=on?'<b>✨</b><span>블렌더 3D</span>':'<b>🧩</b><span>기본 3D</span>';
+  btn.title=on?'현재: Blender GLB 3D 모델 (클릭 시 기본 3D로 전환)':'현재: 기본 내장 3D 모델 (클릭 시 Blender GLB로 전환)';
+}
 
-let lastClip='',clipStart=0,landEnd=0,wasJump=false,endClip='';
-function rigDraw(x,t,sn){
-  let k=sister?'L':'P',name='Idle';
-  if(state==='countdown') name=clips.Ready?'Ready':'Idle';
-  else if(state==='between') name=(endClip&&clips[endClip])?endClip:'Idle';
+let lastClip='',clipStart=0,landEnd=0,wasJump=false,endClip='',selectPoseUntil=0;
+let shopPreviewAngle='front'; // 'front' | 'back' | 'spin'
+function currentDisplayChar(){return state==='intro'?activeChar:sister;}
+function isShopOpen(){return $('shop')&&!$('shop').classList.contains('hidden');}
+function currentCharYaw(t,mount){
+  const fy=(mount&&mount.facingYaw)||{race:Math.PI,lobby:0,modelYawOffset:0};
+  if(state!=='intro')return fy.race;
+  if(isShopOpen()){
+    if(shopPreviewAngle==='back')return fy.race+Math.sin(t*0.65)*0.16;
+    if(shopPreviewAngle==='spin')return (fy.lobby+t*0.95)%(Math.PI*2);
+    return fy.lobby+Math.sin(t*0.65)*0.16;
+  }
+  return fy.lobby+Math.sin(t*0.75)*0.22;
+}
+function composeMountMatrix(x,baseY,z,yaw,offset,s,extraYaw=0){
+  const cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const ox=(offset&&offset.x)||0,oy=(offset&&offset.y)||0,oz=(offset&&offset.z)||0;
+  const wx=x+ox*cy+oz*sy;
+  const wy=baseY+oy;
+  const wz=z-ox*sy+oz*cy;
+  const sc=Number.isFinite(s)&&s>0?s:1;
+  return mul(trans(wx,wy,wz),mul(rotY(yaw+extraYaw),scale(sc,sc,sc)));
+}
+function rigDraw(x,t,sn,mountSpec){
+  const mount=mountSpec||getVehicleMountById(SEASON_VEHICLE_IDS[((sn%4)+4)%4]);
+  const charIdx=currentDisplayChar();
+  let k=charIdx===1?'L':'P',name=mount.lobbyClip||'Idle';
+  if(state==='intro'){
+    name=(sn===0&&t<selectPoseUntil&&clips.SelectPose)?'SelectPose':(mount.lobbyClip||'Idle');
+  }else if(state==='countdown') name=(sn===0&&clips.Ready)?'Ready':(mount.lobbyClip||'Idle');
+  else if(state==='between') name=(endClip&&clips[endClip])?endClip:(mount.lobbyClip||'Idle');
   else if(state==='run'){
-    name=(jumpT&&sn===0)?'Jump':(sn===0&&t<landEnd?'Land':['RunCycle','KickboardRide','BicycleRide','KartDrive'][sn]);
+    name=(jumpT&&sn===0)?'Jump':(sn===0&&t<landEnd?'Land':(mount.rideClip||'RunCycle'));
     if(wasJump&&!jumpT){landEnd=t+.25;if(sn===0)name='Land';}
   }
   wasJump=!!jumpT;
   if(name!==lastClip){lastClip=name;clipStart=t;}
-  let [dur,count,frames]=clips[name][k],ct=Math.max(0,t-clipStart);
+  let clipGroup=clips[name]||clips.Idle;
+  let [dur,count,frames]=clipGroup[k]||clipGroup.P||clips.Idle.P;
+  let ct=Math.max(0,t-clipStart);
   let oneShot=['Jump','Land','Fail'].includes(name);
   let f=Math.min(count-1,Math.floor((oneShot?Math.min(ct,dur):ct%dur)/Math.max(dur,.001)*(count-1)));
   const bone=frames.subarray(f*352,(f+1)*352);
-  let model=mul(trans(x,drawYOffset,.5),rotY(Math.PI)),mvp=mul(proj,mul(view,model));
-  matModel.set(model);matMvp.set(mvp);
+  const yaw=currentCharYaw(t,mount);
+  const baseY=drawYOffset+(mount.groundY||0);
+  const extUrl=isExternalGlbEnabled()?getExternalGlbUrl(charIdx,mount.id):null;
+  if(glbSlots&&extUrl){
+    const extScale=(mount.characterScale||1)*((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
+    const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,(mount.facingYaw&&mount.facingYaw.modelYawOffset)||0);
+    const autoGround=!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.autoGround===false);
+    const glbClip=(state==='run'&&sn===0)?'RunCycle':(sn===0?'Idle':name);
+    if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround)){
+      lastRenderUsedGlb=true;
+      gl.useProgram(prog);
+      return;
+    }
+  }
+  lastRenderUsedGlb=false;
+  const charModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,mount.characterScale,(mount.facingYaw&&mount.facingYaw.modelYawOffset)||0);
+  const vehModel=composeMountMatrix(x,baseY,.5,yaw,mount.vehicleOffset,mount.vehicleScale,0);
+  const charMvp=mul(proj,mul(view,charModel));
+  const vehMvp=mul(proj,mul(view,vehModel));
+  const vehKind=mount.meshKind||'XX';
   gl.useProgram(rp);
-  gl.uniformMatrix4fv(ru.model,false,matModel);
-  gl.uniformMatrix4fv(ru.mvp,false,matMvp);
   gl.uniform3f(ru.lightDir,-.4,.9,.35);
   for(const m of rigMeshes){
-    if(m.kind!==k&&m.kind!==['XX','KB','BK','KT'][sn])continue;
-    gl.uniformMatrix4fv(ru['bones[0]'],false,m.kind===k?bone:identityBones);
+    const isChar=(m.kind===k);
+    if(!isChar&&m.kind!==vehKind)continue;
+    matModel.set(isChar?charModel:vehModel);
+    matMvp.set(isChar?charMvp:vehMvp);
+    gl.uniformMatrix4fv(ru.model,false,matModel);
+    gl.uniformMatrix4fv(ru.mvp,false,matMvp);
+    gl.uniformMatrix4fv(ru['bones[0]'],false,isChar?bone:identityBones);
     gl.uniform3f(ru.color,...m.color.map(v=>Math.pow(v,1/2.2)));
     gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);
     for(let i=0;i<4;i++){gl.enableVertexAttribArray(ra[i]);gl.vertexAttribPointer(ra[i],i<2?3:4,gl.FLOAT,false,56,[0,12,24,40][i]);}
@@ -378,9 +681,14 @@ const courseNames=(GAME_CFG.courseNames&&GAME_CFG.courseNames.length===4)?GAME_C
  ['달 기지 외곽로','토성 고리길','혜성 추적 코스','우주 엘리베이터','화성 크레이터','별자리 회랑','성운 미로','위성 도킹로','블랙홀 가장자리','은하 관문']
 ];
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function getCourseNamesBySeason(sn){
+  const list=(GAME_CFG&&Array.isArray(GAME_CFG.courseNames)&&GAME_CFG.courseNames.length===4)?GAME_CFG.courseNames:courseNames;
+  return list[((sn%4)+4)%4]||courseNames[0];
+}
 function buildCourse(f){
-  const season=Math.floor((f-1)/100)%4,local=(f-1)%100+1,seed=(f*2654435761)>>>0,r=rng(seed);
-  const names=courseNames[season],name=names[Math.floor(r()*names.length)]+' · '+String(local).padStart(2,'0');
+  const fs=getFloorState(f);
+  const season=fs.seasonIndex,local=fs.localFloor,seed=(fs.floor*2654435761)>>>0,r=rng(seed);
+  const names=getCourseNamesBySeason(season),name=names[Math.floor(r()*names.length)]+' · '+String(local).padStart(2,'0');
   let waves=[];
   for(let i=0;i<42;i++){
     let lane=(r()*2-1)*3.3,kind=r()<(.12+local*.0015)?'mush':r()<.12?'shield':r()<.10?'boost':r()<.16?'star':'coin';
@@ -389,7 +697,7 @@ function buildCourse(f){
   }
   const curveAmp=Math.min(5.8,2.2+local*0.032)*(r()<.5?-1:1);
   const curveFreq=0.036+r()*0.014;
-  return{floor:f,season,local,seed,name,difficulty:1+Math.floor((local-1)/20),curveAmp,curvePhase:r()*6.28,curveFreq,waves};
+  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,difficulty:1+Math.floor((local-1)/20),vehicleId:fs.season.vehicleId,speedMult:fs.season.speedMult,curveAmp,curvePhase:r()*6.28,curveFreq,waves};
 }
 let travel=0;
 function courseShift(z){
@@ -472,24 +780,31 @@ function renderSpeedLines(){
 
 function world(t){
   updateProj();
-  const snWorld=(Math.floor((floor-1)/100)%4);
-  const pal=[
-    {ground:[.45,.76,.40],road:[.82,.64,.49],edge:[1,.89,.67],leaf:[.27,.73,.49],roof:[.69,.34,.67]},
-    {ground:[.95,.64,.79],road:[.78,.44,.64],edge:[1,.91,.77],leaf:[.98,.48,.69],roof:[.49,.75,.94]},
-    {ground:[.69,.85,.96],road:[.44,.68,.86],edge:[.91,.98,1],leaf:[.89,.97,1],roof:[.53,.56,.89]},
-    {ground:[.15,.19,.34],road:[.25,.32,.52],edge:[.36,.94,1],leaf:[.48,.46,.83],roof:[.68,.45,.94]}
-  ][snWorld];
+  const fs=getFloorState(floor);
+  const snWorld=fs.seasonIndex;
+  const pal=fs.season.palette;
+  const mount=fs.mount;
   canvas.parentNode.dataset.world=snWorld;
   gl.clearColor(0,0,0,0);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 
   let shakeX=camShake>0?Math.sin(t*55)*camShake*0.28:0;
   let shakeY=camShake>0?Math.cos(t*48)*camShake*0.18:0;
-  let camY=5.75+camBoost*0.65+shakeY;
-  let camZ=9.45+camBoost*1.45;
-  let lookY=0.45-camBoost*0.20;
-  let lookZ=-12.5-camBoost*3.5;
-  view=look([playerX*.26+shakeX,camY,camZ],[playerX*.22,lookY,lookZ]);
+  if(state==='intro'){
+    let focusX=playerX+courseShift(.5);
+    let shopOpen=isShopOpen();
+    let camCfg=mount.cameraOffset||{lobbyY:2.15,lobbyZ:4.75,lookY:1.08};
+    let camX=focusX+(shopOpen?1.25:Math.sin(t*0.55)*0.45);
+    let camY=shopOpen?(camCfg.lobbyY-0.10):(camCfg.lobbyY+Math.sin(t*1.1)*0.07);
+    let camZ=shopOpen?(camCfg.lobbyZ-0.25):camCfg.lobbyZ;
+    view=look([camX,camY,camZ],[focusX+(shopOpen?1.05:0),camCfg.lookY,0.5]);
+  }else{
+    let camY=5.75+camBoost*0.65+shakeY;
+    let camZ=9.45+camBoost*1.45;
+    let lookY=0.45-camBoost*0.20;
+    let lookZ=-12.5-camBoost*3.5;
+    view=look([playerX*.26+shakeX,camY,camZ],[playerX*.22,lookY,lookZ]);
+  }
 
   const white=[1,.96,.88],gold=[1,.79,.29];
   for(let i=0;i<9;i++){
@@ -533,27 +848,22 @@ function world(t){
   }
   for(let i=0;i<12;i++){let z=-48+((i*4.8+travel)%57.6),cx=courseShift(z);for(let side of [-1,1])part(BOX,cx+side*3.95,.025,z,.10,.025,1.4,pal.edge);}
 
-  const groups=[
-    ['house.gltf','tree_oak','market.gltf','tree_detailed','watchtower.gltf','detail_forestA.gltf'],
-    ['cake-birthday','cupcake','donut-sprinkles','ice-cream','candy-bar','muffin'],
-    ['watchtower.gltf','castle.gltf','house.gltf','tree_pineRoundA','market.gltf','detail_treeA.gltf'],
-    ['rocket_baseA','corridor','rocket_topA','corridor_cornerRound','chimney_detailed','barrels']
-  ];
+  const seasonProps=fs.season.props;
   for(let i=0;i<16;i++){
     let z=-55+((i*4.125+travel)%66),id=i-Math.floor((i*4.125+travel)/66)*16;
     let r=rng((id+100000)*917+floor*31);
     let side=id%2?1:-1;
-    let x=courseShift(z)+side*(6.5+r()*5.2),k=Math.floor(r()*6),size=2.5+r()*2.4;
+    let x=courseShift(z)+side*(6.5+r()*5.2),k=Math.floor(r()*seasonProps.length),size=2.5+r()*2.4;
     if(snWorld<2&&Math.abs(z-river)<6)continue;
     part(SP,x,-.015,z,size*.65,.035,size*.5,pal.ground.map(v=>v*.85));
-    asset(groups[snWorld][k],x,0,z,size,side*.4+r()*1.6);
+    asset(seasonProps[k],x,0,z,size,side*.4+r()*1.6);
     if(snWorld===0||snWorld===2){
       asset('tree_pineRoundA',x+side*4,0,z-2,4+r()*3,r()*6);
       for(let j=0;j<3;j++)asset(j%2?'flower_purpleA':'flower_yellowA',courseShift(z)+side*(5.0+j*.45),0,z+j*.65,.65+r()*.3,r()*6);
     }else if(snWorld===3)asset('barrierRed',courseShift(z)+side*5.4,0,z,1,0);
     else asset('donut-sprinkles',courseShift(z)+side*5.5,0,z+.8,1.2,r()*6);
   }
-  asset(['castle.gltf','cake-birthday','castle.gltf','rocket_baseA'][snWorld],courseShift(-48)+17,0,-48,13,.3);
+  asset(fs.season.landmark,courseShift(-48)+17,0,-48,13,.3);
   for(let i=0;i<5;i++){let z=-45+((i*13+travel)%65),cx=courseShift(z);for(let side of [-1,1]){part(BOX,cx+side*4.65,.45,z,.13,.9,.13,pal.edge);part(SP,cx+side*4.65,.96,z,.17,.17,.17,gold);}}
   let gate=-65+(travel%90),gx=courseShift(gate);
   if(gate<2){
@@ -573,31 +883,38 @@ function world(t){
   }
 
   let px=playerX+courseShift(.5);
-  part(SP,px,.035,.5,.58,.025,.43,pal.road.map(v=>v*.66));
+  const sh=mount.shadowScale||[.58,.025,.43];
+  part(SP,px,.035+(mount.groundY||0),.5,sh[0],sh[1],sh[2],pal.road.map(v=>v*.66));
   let visible=!(hitLock>0&&Math.floor(hitLock*16)%2===1);
   drawYOffset=jumpT>0?Math.sin(jumpT*Math.PI)*1.42:0;
-  let sn=(Math.floor((floor-1)/100)%4);
+  let sn=snWorld;
   if(visible){
-    rigDraw(px,t,sn);
-    if(sn===0){
-      let hair=sister?[.40,.19,.29]:[.30,.20,.38],accent=sister?[1,.48,.69]:[.33,.88,.78];
+    rigDraw(px,t,sn,mount);
+    const dispChar=currentDisplayChar();
+    const yaw=currentCharYaw(t,mount),cy=Math.cos(yaw),sy=Math.sin(yaw);
+    const co=mount.characterOffset||{x:0,y:0,z:0};
+    const cs=mount.characterScale||1;
+    const baseY=(mount.groundY||0)+(co.y||0);
+    const bodyPart=(m,lx,ly,lz,sx,syz,sz,col,lry=0,lrx=0)=>{
+      const rx=lx*cs+(co.x||0),rz=lz*cs+(co.z||0);
+      part(m,px+rx*cy+rz*sy,baseY+ly*cs,.5-rx*sy+rz*cy,sx*cs,syz*cs,sz*cs,col,yaw+lry,lrx);
+    };
+    if(sn===0&&!lastRenderUsedGlb){
+      let hair=dispChar?[.40,.19,.29]:[.30,.20,.38],accent=dispChar?[1,.48,.69]:[.33,.88,.78];
       for(let side of [-1,1]){
-        part(SP,px+side*.37,1.45,.72,.19,.35,.20,hair,0,side*.15);
-        part(SP,px+side*.39,1.25,.75,.14,.16,.15,hair);
-        part(SP,px+side*.39,1.39,.80,.13,.08,.13,accent);
+        bodyPart(SP,side*.37,1.45,-.22,.19,.35,.20,hair,0,side*.15);
+        bodyPart(SP,side*.39,1.25,-.25,.14,.16,.15,hair);
+        bodyPart(SP,side*.39,1.39,-.30,.13,.08,.13,accent);
       }
-      part(SP,px,.98,.83,.30,.30,.16,accent);
-      part(STAR,px,1.01,1.00,.15,.15,.08,[1,.87,.39]);
-      part(STAR,px,1.98,.78,.20,.20,.12,[1,.84,.30],0);
+      bodyPart(SP,0,.98,-.33,.30,.30,.16,accent);
+      bodyPart(STAR,0,1.01,-.50,.15,.15,.08,[1,.87,.39]);
+      bodyPart(STAR,0,1.98,-.28,.20,.20,.12,[1,.84,.30],0);
+    }
+    if(sn===0&&state==='run'){
       for(let j=0;j<3;j++){let a=(t*3+j/3)%1;part(SP,px+Math.sin(j*2+t)*.22,.06+a*.13,.8+a*.9,.08*(1-a)+.02,.045,.08,[1,.88,.66]);}
     }
-    if(owned.includes(0))part(SP,px,2.18,.5,.22,.12,.22,[1,.82,.25]);
-    if(owned.includes(2))for(let side of [-1,1])part(SP,px+side*.48,1.05,.72,.25,.42,.10,[.84,.71,1],0,side*.2);
   }
   drawYOffset=0;
-
-  if(owned.includes(1))for(let i=0;i<5;i++)part(SP,px+Math.sin(i+t*5)*.25,.08,.8+i*.28,.11,.045,.12,[[1,.4,.6],[1,.8,.3],[.3,.9,.8]][i%3]);
-  if(owned.includes(3))for(let i=0;i<8;i++)part(SP,px+Math.cos(i*.785+t)*.75,.7+Math.sin(t+i)*.22,.5+Math.sin(i*.785+t)*.75,.055,.055,.055,[1,.83,.45]);
   if(boost>0){
     for(let i=0;i<7;i++){
       let f=(t*7+i/7)%1;
@@ -633,18 +950,20 @@ function addItem(){
   if(w.kind==='mush'&&waveIndex%3===0)items.push({kind:'coin',x:w.altLane,z:-46,done:false});
 }
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),850)}
-function seasonInfo(f){let n=Math.floor((f-1)/100)%4;if(GAME_CFG.seasons&&GAME_CFG.seasons[n])return {name:GAME_CFG.seasons[n].name,world:GAME_CFG.seasons[n].world};return [{name:'🏃 시즌 1 러너',world:'별빛 마을'},{name:'🛴 시즌 2 킥보드',world:'캔디 왕국'},{name:'🚲 시즌 3 자전거',world:'구름 도시'},{name:'🏎️ 시즌 4 카트',world:'우주 정거장'}][n]}
+function seasonInfo(f){const fs=getFloorState(f);return {name:fs.season.name,world:fs.season.world,vehicle:fs.season.vehicle,vehicleId:fs.season.vehicleId,speedMult:fs.season.speedMult,seasonIndex:fs.seasonIndex,adventureNum:fs.adventureNum};}
 function hud(){
+  const fs=getFloorState(floor);
   $('powerStatus').textContent=[magnet>0?'🧲 '+Math.ceil(magnet)+'초':'',shield>0?'🛡 '+Math.ceil(shield)+'초':'',boost>0?'⚡ '+Math.ceil(boost)+'초':''].filter(Boolean).join('  ·  ');
-  $('season').textContent=seasonInfo(floor).name+' · '+(Math.floor((floor-1)/400)+1)+'차 모험';
+  $('season').textContent=fs.season.name+' · '+fs.adventureNum+'차 모험';
   $('score').textContent=score;
-  $('total').textContent=(state==='between'?turnScores[0]+turnScores[1]+(sister?40:0):(sister?turnScores[0]:0)+score);
+  $('total').textContent=soloMode?score:(state==='between'?turnScores[0]+turnScores[1]+(sister?40:0):(sister?turnScores[0]:0)+score);
   $('shards').textContent=shards;
-  $('floor').textContent='🏰 '+floor+'층 · '+seasonInfo(floor).world;
+  $('floor').textContent='🏰 '+fs.floor+'층 · '+fs.season.world;
   $('courseName').textContent=course?course.name:'코스 준비중';
-  $('turn').textContent=soloMode?'👑 솔로 · 언니 단독':(sister?'🌸 동생 차례':'👑 언니 차례');
+  const curChar=currentDisplayChar();
+  $('turn').textContent=state==='intro'?(curChar===1?'🌸 대기 · 루미(동생)':'👑 대기 · 포롱(언니)'):soloMode?(sister===1?'🌸 솔로 · 루미 단독':'👑 솔로 · 포롱 단독'):(sister===1?'🌸 루미 차례':'👑 포롱 차례');
   $('bar').style.width=(elapsed/duration*100)+'%';
-  $('goal').textContent=course?'공동 목표 '+(goalPoints())+'점':'';
+  $('goal').textContent=course?(soloMode?'솔로 목표 ':'공동 목표 ')+(goalPoints())+'점':'';
 }
 
 let cdTimer=0;
@@ -683,8 +1002,8 @@ function begin(){
   playerX=joySteer=keySteer=jumpT=jumpBuf=shield=boost=hitLock=0;
   $('message').classList.add('hidden');
   $('pause').classList.add('hidden');
-  hud();
   startCountdown();
+  hud();
   last=performance.now();
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(loop);
@@ -697,6 +1016,7 @@ function start(){
   intro.setAttribute('aria-hidden','true');
   soloMode=false;sister=0;turnScores=[0,0];
   begin();
+  syncLobbyVisibility(false);
 }
 function startSolo(){
   chime();
@@ -704,8 +1024,9 @@ function startSolo(){
   intro.classList.add('hidden');
   intro.style.display='none';
   intro.setAttribute('aria-hidden','true');
-  soloMode=true;sister=0;turnScores=[0,0];
+  soloMode=true;sister=activeChar===1?1:0;turnScores=[0,0];
   begin();
+  syncLobbyVisibility(false);
 }
 window.__STARLIGHT_START__=start;
 window.__STARLIGHT_START_SOLO__=startSolo;
@@ -736,7 +1057,7 @@ function fanfare(good=true){
 }
 function musicTick(){
   if(!musicOn||!audio||audio.state!=='running'||audio.currentTime<nextNote)return;
-  let n=audio.currentTime,sn=(Math.floor((floor-1)/100)%4);
+  let n=audio.currentTime,sn=getFloorState(floor).seasonIndex;
   let notes=[[60,64,67,72,69,67,64,62,65,69,72,76,74,72,69,67],[65,69,72,77,76,72,69,72,67,71,74,79,77,74,71,67],[62,69,74,76,81,76,74,69,64,71,76,78,83,78,76,71],[57,57,64,69,72,69,64,60,55,55,62,67,71,67,62,59]][sn];
   let step=[.38,.27,.48,.22][sn]*(boost>0?.78:1);
   nextNote=n+step;
@@ -776,10 +1097,10 @@ function collide(it){
 
 let idleAnimClock=0;
 function loop(now){
-  if(state!=='run'&&state!=='countdown'&&state!=='between')return;
+  if(state!=='run'&&state!=='countdown'&&state!=='between'&&state!=='intro')return;
   let dt=Math.min(.04,(now-last)/1000);
   last=now;
-  if(state==='countdown'||state==='between'){
+  if(state==='countdown'||state==='between'||state==='intro'){
     idleAnimClock+=dt;
     camBoost+=(0-camBoost)*Math.min(1,dt*6);
     camShake=Math.max(0,camShake-dt*2.5);
@@ -804,7 +1125,8 @@ function loop(now){
   camBoost+=((boost>0?1:0)-camBoost)*Math.min(1,dt*5.5);
   camShake=Math.max(0,camShake-dt*2.4);
 
-  let speed=(boost>0?1.5:1)*[1.25,1.38,1.48,1.60][course.season];
+  const fsRun=getFloorState(floor);
+  let speed=(boost>0?1.5:1)*fsRun.season.speedMult;
   travel+=dt*11*speed;
   musicTick();
 
@@ -827,16 +1149,29 @@ function loop(now){
   raf=requestAnimationFrame(loop);
 }
 
+const CHAR_META=[
+  {
+    id:0,name:'포롱',role:'언니',emoji:'👑',
+    svg:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iIzU1ZDhjMCIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzQ5Mzk2YyIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzQ5Mzk2YyIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNDkzOTZjIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiM5MzczZTciIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4='
+  },
+  {
+    id:1,name:'루미',role:'동생',emoji:'🌸',
+    svg:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4='
+  }
+];
+if($('pickPorongImg'))$('pickPorongImg').src=CHAR_META[0].svg;
+if($('pickLumiImg'))$('pickLumiImg').src=CHAR_META[1].svg;
+
 function finish(){
   state='between';
   turnScores[sister]=score;
-  let sum=turnScores[0]+turnScores[1];
+  let sum=soloMode?score:(turnScores[0]+turnScores[1]);
   if(!soloMode&&!sister){
     endClip='Victory';
     fanfare(true);
     $('messageCard').innerHTML=`<h1>👑 포롱의 도전 완료!</h1><p>언니 점수 <b>${score}</b>점<br>현재 공동 점수 <b>${sum}</b>점<br><br>아주 잘했어! 이제 루미 차례야.<br><b>언니 점수가 목표를 넘었어도 동생은 꼭 달려요.</b></p><button class="btn" id="next">동생 차례 시작 🌸</button>`;
     $('message').classList.remove('hidden');
-    $('messageCard').insertAdjacentHTML('afterbegin',`<div class=hero><article><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iIzU1ZDhjMCIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzQ5Mzk2YyIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzQ5Mzk2YyIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNDkzOTZjIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiM5MzczZTciIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>포롱 완료</b></article><article class=active><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>루미 출발!</b></article></div>`);
+    $('messageCard').insertAdjacentHTML('afterbegin',`<div class=hero><article><img src="${CHAR_META[0].svg}"><b>포롱 완료</b></article><article class=active><img src="${CHAR_META[1].svg}"><b>루미 출발!</b></article></div>`);
     $('next').onclick=()=>{sister=1;begin()};
   }else{
     let bonus=soloMode?0:40;
@@ -852,13 +1187,14 @@ function finish(){
       floor=Math.min(Number.MAX_SAFE_INTEGER,floor+1);
       storage.setItem('star_final_floor',String(floor));
     }
+    const soloChar=CHAR_META[sister===1?1:0];
     let scoreSummary=soloMode
-      ?`포롱 솔로 점수 <b>${score}</b>점<br><span class="result">솔로 모드 (협동 보너스 없음)<br>달성 점수 ${sum}점 / 목표 ${goal}점</span>`
+      ?`${soloChar.name}(${soloChar.role}) 솔로 점수 <b>${score}</b>점<br><span class="result">솔로 모드 (협동 보너스 없음)<br>달성 점수 ${sum}점 / 목표 ${goal}점</span>`
       :`포롱 <b>${turnScores[0]}</b>점 + 루미 <b>${turnScores[1]}</b>점<br><span class="result">완주 보너스 +40점<br>공동 점수 ${sum}점 / 목표 ${goal}점</span>`;
     let heroHtml=soloMode
-      ?`<div class=hero><article class=active><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iIzU1ZDhjMCIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzQ5Mzk2YyIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzQ5Mzk2YyIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNDkzOTZjIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiM5MzczZTciIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>포롱 솔로 ${score}점</b></article></div>`
-      :`<div class=hero><article><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iIzU1ZDhjMCIgc3Ryb2tlPSIjNDkzOTZjIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzQ5Mzk2YyIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzQ5Mzk2YyIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNDkzOTZjIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNDkzOTZjIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiM5MzczZTciIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>포롱 ${turnScores[0]}점</b></article><article><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4="><b>루미 ${turnScores[1]}점</b></article></div>`;
-    let titleText=soloMode?(cleared?'🎉 솔로 목표 달성!':'🌟 멋진 솔로 레이스!'):(cleared?'🎉 공동 목표 달성!':'🌟 멋진 협동 레이스!');
+      ?`<div class=hero><article class=active><img src="${soloChar.svg}"><b>${soloChar.name} 솔로 ${score}점</b></article></div>`
+      :`<div class=hero><article><img src="${CHAR_META[0].svg}"><b>포롱 ${turnScores[0]}점</b></article><article><img src="${CHAR_META[1].svg}"><b>루미 ${turnScores[1]}점</b></article></div>`;
+    let titleText=soloMode?(cleared?`🎉 ${soloChar.name} 솔로 목표 달성!`:`🌟 멋진 ${soloChar.name} 솔로 레이스!`):(cleared?'🎉 공동 목표 달성!':'🌟 멋진 협동 레이스!');
     $('messageCard').innerHTML=`<h1>${titleText}</h1><p>${scoreSummary}<br>✨ 별빛 조각 +${reward}개 · 누적 ${shards}개<br>${cleared?(completedFloor%400===0?'🏆 별빛 대모험 완료! 새로운 순환 세계로 출발해요!':completedFloor%100===0?'🌈 새로운 세계의 문이 열렸어요!':'🗝️ 코스 클리어! 다음 층이 열렸어요.'):'조금만 더 연습하면 다음 층에 갈 수 있어요.'}<br><br>현재 층: ${floor}층</p><button class="btn" id="again">다시 도전하기</button><button class="btn alt" id="close">마을로 돌아가기</button>`;
     $('messageCard').insertAdjacentHTML('afterbegin',`${heroHtml}<div class=teamtrack><i style="width:${Math.min(100,sum/goal*100)}%"></i></div>`);
     $('message').classList.remove('hidden');
@@ -874,9 +1210,15 @@ function finish(){
     $('again').textContent=cleared?'다음 층 출발!':'다시 도전하기';
     $('again').onclick=cleared?()=>towerAscend(completedFloor,floor,replayFn):replayFn;
     $('close').onclick=()=>{
-      $('message').classList.add('hidden');state='intro';soloMode=false;
-      $('intro').style.display='flex';$('intro').classList.remove('hidden');
+      $('message').classList.add('hidden');
+      state='intro';soloMode=false;sister=activeChar;playerX=0;
+      course=buildCourse(floor);
+      closeTowerModal();
       $('saveNotice').textContent='저장된 진행: '+floor+'층'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
+      hud();
+      last=performance.now();
+      cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(loop);
     };
   }
   hud();
@@ -910,45 +1252,433 @@ window.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keySteer=-1;
   if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keySteer=1;
   if(e.key===' '||e.key==='ArrowUp')doJump();
-  if(e.key==='Escape'&&state==='run')$('pauseOpen').click();
+  if(e.key==='Escape'){
+    if(!$('towerMap').hidden)closeTowerMap();
+    else if(isShopOpen())closeShopDrawer();
+    else if(state==='run')$('pauseOpen').click();
+    else if(state==='intro'&&!$('intro').classList.contains('hidden'))closeTowerModal();
+  }
 });
 window.addEventListener('keyup',e=>{
   if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key))keySteer=0;
 });
 
-const cosmeticItems=(SHOP_CFG.items&&SHOP_CFG.items.length)?SHOP_CFG.items:[{name:'별빛 왕관',cost:30,emoji:'👑'},{name:'무지개 발자국',cost:45,emoji:'🌈'},{name:'요정 날개',cost:60,emoji:'🪽'},{name:'은하 오라',cost:80,emoji:'🌌'}];
+const DEFAULT_COSMETICS=[
+  {id:0,name:'별빛 왕관',cost:30,emoji:'👑',slot:'head',desc:'반짝이는 황금 별빛 왕관',visual:{preset:'crown',color:[1,.84,.24],accent:[1,.96,.55]}},
+  {id:1,name:'무지개 발자국',cost:45,emoji:'🌈',slot:'trail',desc:'달릴 때마다 남는 알록달록 발자국',visual:{preset:'rainbow_trail',color:[1,.42,.64],accent:[.35,.92,.82]}},
+  {id:2,name:'요정 날개',cost:60,emoji:'🪽',slot:'back',desc:'살랑이는 라벤더 요정 날개',visual:{preset:'wings',color:[.82,.72,1],accent:[1,.88,.98]}},
+  {id:3,name:'은하 오라',cost:80,emoji:'🌌',slot:'aura',desc:'주변을 감싸는 은하수 별빛 링',visual:{preset:'galaxy_aura',color:[1,.83,.45],accent:[.68,.58,1]}}
+];
+function getShopItems(){return (SHOP_CFG&&Array.isArray(SHOP_CFG.items)&&SHOP_CFG.items.length)?SHOP_CFG.items:DEFAULT_COSMETICS;}
+function findShopItem(id){const key=String(id);return getShopItems().find(it=>String(it.id)===key)||null;}
+function getShopCategories(){
+  const items=getShopItems();
+  const base=(SHOP_CFG&&Array.isArray(SHOP_CFG.categories)&&SHOP_CFG.categories.length)
+    ?SHOP_CFG.categories.map(c=>({...c}))
+    :[{id:'all',label:'전체',emoji:'✨'},{id:'head',label:'머리',emoji:'👑'},{id:'back',label:'등',emoji:'🪽'},{id:'trail',label:'발자국',emoji:'🌈'},{id:'aura',label:'오라',emoji:'🌌'}];
+  const seen=new Set(base.map(c=>c.id));
+  for(const it of items){
+    if(it.slot&&!seen.has(it.slot)){seen.add(it.slot);base.push({id:it.slot,label:it.slot,emoji:it.emoji||'✨'});}
+  }
+  return base;
+}
+function hasCosmetic(list,id){const key=String(id);return list.some(x=>String(x)===key);}
+function normalizeIdList(raw){
+  if(!Array.isArray(raw))return [];
+  const out=[],seen=new Set();
+  for(const x of raw){
+    if(x===null||x===undefined||x==='')continue;
+    const key=String(x);
+    if(seen.has(key))continue;
+    seen.add(key);
+    const numId=Number(x);
+    out.push(Number.isInteger(numId)&&String(numId)===key?numId:key);
+  }
+  return out;
+}
+
+let activeChar=storage.getItem('star_final_char')==='1'?1:0; // 0: 포롱(언니), 1: 루미(동생)
+let shopFilter='all';
 let owned=[];
-try{const saved=JSON.parse(storage.getItem('star_final_owned')||'[]');if(Array.isArray(saved))owned=saved.filter(x=>Number.isInteger(x)&&x>=0&&x<cosmeticItems.length)}catch(e){owned=[]}
+let equipped=[];
+function loadShopState(){
+  try{
+    owned=normalizeIdList(JSON.parse(storage.getItem('star_final_owned')||'[]'));
+  }catch(e){owned=[];}
+  try{
+    const rawEq=storage.getItem('star_final_equipped');
+    if(rawEq===null)equipped=[...owned];
+    else equipped=normalizeIdList(JSON.parse(rawEq)).filter(id=>hasCosmetic(owned,id));
+  }catch(e){equipped=[...owned];}
+}
+function saveShopState(){
+  storage.setItem('star_final_shards',String(shards));
+  storage.setItem('star_final_owned',JSON.stringify(owned));
+  storage.setItem('star_final_equipped',JSON.stringify(equipped));
+}
+loadShopState();
+onShopCatalogLoaded=()=>{
+  if(isShopOpen())renderShop();
+  if(state==='intro')world(idleAnimClock||0);
+};
+onGameConfigLoaded=()=>{
+  course=buildCourse(floor);
+  hud();
+  if(state==='intro'){
+    syncLobbyVisibility(!isShopOpen()&&$('intro').classList.contains('hidden'));
+    world(idleAnimClock||0);
+  }
+};
+window.__STARLIGHT_GET_SEASON_STATE__=(f)=>getFloorState(f==null?floor:f);
+window.__STARLIGHT_SET_TEST_FLOOR__=(f)=>{
+  floor=getFloorState(f).floor;
+  course=buildCourse(floor);
+  hud();
+  if(state==='intro'){
+    syncLobbyVisibility(!isShopOpen()&&$('intro').classList.contains('hidden'));
+    world(idleAnimClock||0);
+  }
+  return getFloorState(floor);
+};
+
+function syncLobbyVisibility(showLobby){
+  document.body.classList.toggle('lobby-mode',state==='intro');
+  const dock=$('leftDock'), bar=$('lobbyLaunchBar');
+  if(dock)dock.style.display=showLobby?'':'none';
+  if(bar)bar.style.display=showLobby?'':'none';
+  if($('lobbyStatusPill')){
+    const c=CHAR_META[activeChar===1?1:0];
+    $('lobbyStatusPill').textContent='현재 '+floor+'층 · '+seasonInfo(floor).world+' · '+c.emoji+' '+c.name+'('+c.role+') · ✨ '+shards+' 조각';
+  }
+}
+
+function setSelectedChar(idx,triggerPose=true){
+  activeChar=idx===1?1:0;
+  sister=activeChar;
+  storage.setItem('star_final_char',String(activeChar));
+  $('pickPorong').classList.toggle('active',activeChar===0);
+  $('pickLumi').classList.toggle('active',activeChar===1);
+  $('pickPorong').setAttribute('aria-checked',String(activeChar===0));
+  $('pickLumi').setAttribute('aria-checked',String(activeChar===1));
+  $('soloStart').textContent=activeChar===0?'⭐ 솔로 모드 (포롱 · 언니 단독)':'⭐ 솔로 모드 (루미 · 동생 단독)';
+  if(triggerPose){selectPoseUntil=(idleAnimClock||0)+1.8;lastClip='';}
+  const c=CHAR_META[activeChar];
+  if($('lobbyStatusPill')){
+    $('lobbyStatusPill').textContent='현재 '+floor+'층 · '+seasonInfo(floor).world+' · '+c.emoji+' '+c.name+'('+c.role+') · ✨ '+shards+' 조각';
+  }
+  if($('saveNotice')){
+    $('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터: '+c.name+'('+c.role+')'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
+  }
+  if(state==='intro'){
+    playerX=0;
+    hud();
+    world(idleAnimClock||0);
+  }
+}
+$('pickPorong').onclick=()=>setSelectedChar(0,true);
+$('pickLumi').onclick=()=>setSelectedChar(1,true);
+
+function openTowerModal(){
+  syncLobbyVisibility(false);
+  setSelectedChar(activeChar,false);
+  $('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터: '+CHAR_META[activeChar].name+'('+CHAR_META[activeChar].role+')'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
+  const introEl=$('intro');
+  introEl.classList.remove('hidden');
+  introEl.style.display='flex';
+  introEl.setAttribute('aria-hidden','false');
+}
+function closeTowerModal(){
+  const introEl=$('intro');
+  if(document.activeElement&&introEl.contains(document.activeElement))document.activeElement.blur();
+  introEl.classList.add('hidden');
+  introEl.style.display='none';
+  introEl.setAttribute('aria-hidden','true');
+  if(state==='intro')syncLobbyVisibility(true);
+}
+$('enterTowerModalBtn').onclick=openTowerModal;
+$('dockTower').onclick=openTowerModal;
+if($('introClose'))$('introClose').onclick=closeTowerModal;
+$('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal();});
+
+// Data-driven multi-equip 3D cosmetics renderer (synced with character yaw & extensible via shop.config.json)
+function renderEquippedCosmetics(px,t){
+  if(!equipped.length)return;
+  const fs=getFloorState(floor),mount=fs.mount;
+  const yaw=currentCharYaw(t,mount),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const co=mount.characterOffset||{x:0,y:0,z:0};
+  const cs=mount.characterScale||1;
+  const yBase=(mount.groundY||0)+(co.y||0)+(mount.cosmeticYOffset||0);
+  const bob=jumpT>0?Math.sin(jumpT*Math.PI)*1.42:Math.sin(t*3.5)*0.04;
+  const cPart=(mesh,lx,ly,lz,sx,syz,sz,col,lry=0,lrx=0)=>{
+    const rx=lx*cs+(co.x||0),rz=lz*cs+(co.z||0);
+    part(mesh,px+rx*cy+rz*sy,yBase+ly*cs+bob,.5-rx*sy+rz*cy,sx*cs,syz*cs,sz*cs,col,yaw+lry,lrx);
+  };
+  let extraHead=0,extraBack=0,extraTrail=0,extraAura=0;
+  for(const id of equipped){
+    const it=findShopItem(id);
+    if(!it)continue;
+    const vis=it.visual||{};
+    const preset=vis.preset||it.slot||'aura';
+    const col=Array.isArray(vis.color)?vis.color:[1,.84,.24];
+    const acc=Array.isArray(vis.accent)?vis.accent:[1,.96,.65];
+    if(preset==='crown'){
+      cPart(SP,0,2.46,0,.32,.14,.32,col);
+      cPart(STAR,0,2.67,0,.18,.18,.16,acc,t*2);
+    }else if(preset==='ribbon'){
+      cPart(SP,-.26,2.36,.24,.22,.14,.14,col,0,.15);
+      cPart(SP,.26,2.36,.24,.22,.14,.14,col,0,-.15);
+      cPart(SP,0,2.37,.30,.12,.12,.12,acc);
+    }else if(preset==='tiara'){
+      cPart(SP,0,2.22,.42,.38,.09,.12,col);
+      cPart(STAR,0,2.34,.46,.15,.15,.10,acc,t*1.4);
+    }else if(preset==='wings'){
+      const flap=Math.sin(t*6)*0.08;
+      for(let side of [-1,1]){
+        cPart(SP,side*.54,1.22,-.32+flap*side,.36,.48,.09,col,side*.32);
+        cPart(SP,side*.40,1.02,-.35-flap*side,.22,.28,.07,acc,side*.24);
+      }
+    }else if(preset==='cloud_tail'){
+      for(let j=0;j<3;j++){
+        cPart(SP,(j-1)*0.22,0.74+Math.abs(j-1)*0.05,-.44,.22,.20,.22,j===1?acc:col);
+      }
+    }else if(preset==='star_cape'){
+      cPart(BOX,0,0.92,-.38,.66,.78,.08,col,0,.16+Math.sin(t*4)*.05);
+      cPart(STAR,0,0.96,-.44,.16,.16,.06,acc,t*1.2);
+      cPart(STAR,-.18,0.68,-.44,.09,.09,.05,acc,-t*1.5);
+      cPart(STAR,.18,0.68,-.44,.09,.09,.05,acc,t*1.5);
+    }else if(preset==='rainbow_trail'){
+      const rb=[[1,.42,.64],[1,.82,.32],[.35,.92,.82],[.62,.68,1]];
+      for(let i=0;i<6;i++){
+        cPart(SP,Math.sin(i+t*5)*.28,.07-bob,-.36-i*.28,.13,.05,.13,rb[i%rb.length]);
+      }
+    }else if(preset==='stardust_trail'){
+      for(let i=0;i<6;i++){
+        const ph=(t*2.4+i/6)%1;
+        cPart(STAR,Math.cos(i*2.1+t*4)*.34,.22+Math.sin(ph*Math.PI)*.24-bob,-.28-i*.26,.10,.10,.10,i%2?acc:col,t*4+i);
+      }
+    }else if(preset==='galaxy_aura'){
+      for(let i=0;i<8;i++){
+        const a=i*.785+t*1.6;
+        part(STAR,px+Math.cos(a)*.86,.82+bob+Math.sin(t*2+i)*.16,.5+Math.sin(a)*.86,.075,.075,.075,i%2?acc:col,t*3);
+      }
+    }else if(preset==='aurora_halo'){
+      for(let i=0;i<10;i++){
+        const a=i*(Math.PI*2/10)-t*1.9;
+        part(SP,px+Math.cos(a)*.68,2.58+bob+Math.sin(t*2.5+i)*.06,.5+Math.sin(a)*.68,.075,.055,.075,i%2?acc:col);
+      }
+    }else if(it.slot==='head'){
+      cPart(STAR,0,2.24+extraHead*.16,0,.15,.15,.15,col,t*2);
+      extraHead++;
+    }else if(it.slot==='back'){
+      cPart(SP,0,1.08+extraBack*.18,-.42,.28,.28,.16,col);
+      extraBack++;
+    }else if(it.slot==='trail'){
+      for(let i=0;i<5;i++)cPart(SP,Math.sin(i+t*4)*.30,.12+extraTrail*.08-bob,-.34-i*.25,.10,.05,.10,col);
+      extraTrail++;
+    }else{
+      for(let i=0;i<6;i++){
+        const a=i*(Math.PI/3)+t*1.8+extraAura;
+        part(STAR,px+Math.cos(a)*.92,1.15+bob,.5+Math.sin(a)*.92,.07,.07,.07,col,t*2.5);
+      }
+      extraAura++;
+    }
+  }
+}
+
+const _origWorld=world;
+world=function(t){
+  _origWorld(t);
+  let px=playerX+courseShift(.5);
+  renderEquippedCosmetics(px,t);
+};
+
 function renderShop(){
-  $('shopItems').innerHTML=cosmeticItems.map((it,i)=>`<p style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${it.emoji} ${it.name} · ${it.cost} 조각</span><button class="btn alt" data-buy="${i}" style="padding:7px 12px;margin:0">${owned.includes(i)?'보유중':'구매'}</button></p>`).join('');
-  $('shopItems').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
-    let i=+b.dataset.buy,it=cosmeticItems[i];
-    if(owned.includes(i)){toast('이미 가지고 있어요!');return}
-    if(shards<it.cost){toast('별빛 조각이 부족해요.');return}
-    shards-=it.cost;owned.push(i);
-    storage.setItem('star_final_owned',JSON.stringify(owned));
-    storage.setItem('star_final_shards',String(shards));
-    $('shards').textContent=shards;renderShop();toast(it.name+' 획득!');
+  const shopEl=$('shop');
+  shopEl.classList.add('sideShop');
+  const items=getShopItems();
+  const cats=getShopCategories();
+  const currency=(SHOP_CFG&&SHOP_CFG.currencyLabel)||'조각';
+  const filtered=shopFilter==='all'?items:items.filter(it=>it.slot===shopFilter);
+  const cMeta=CHAR_META[activeChar===1?1:0];
+
+  $('shopItems').innerHTML=
+    `<div class="shopSummaryBar">`+
+      `<span>보유: ✨ <b id="shopShardsCount">${shards}</b> ${currency} · 착용중 <b>${equipped.length}</b>개 (중복 착용)</span>`+
+      `<button class="shopMiniBtn" id="shopUnequipAll" type="button" ${equipped.length?'':'disabled'}>모두 해제</button>`+
+    `</div>`+
+    `<div class="shopPreviewBar">`+
+      `<div class="shopPreviewGroup">`+
+        `<button class="shopMiniBtn ${activeChar===0?'active':''}" data-shop-char="0" type="button">👑 포롱</button>`+
+        `<button class="shopMiniBtn ${activeChar===1?'active':''}" data-shop-char="1" type="button">🌸 루미</button>`+
+      `</div>`+
+      `<div class="shopPreviewGroup">`+
+        `<button class="shopMiniBtn ${shopPreviewAngle==='front'?'active':''}" data-shop-angle="front" type="button">앞모습</button>`+
+        `<button class="shopMiniBtn ${shopPreviewAngle==='back'?'active':''}" data-shop-angle="back" type="button">뒷모습</button>`+
+        `<button class="shopMiniBtn ${shopPreviewAngle==='spin'?'active':''}" data-shop-angle="spin" type="button">🔄 360°</button>`+
+      `</div>`+
+    `</div>`+
+    `<div class="shopTabs" role="tablist">`+
+      cats.map(cat=>{
+        const cnt=cat.id==='all'?items.length:items.filter(it=>it.slot===cat.id).length;
+        return `<button class="shopTabBtn ${shopFilter===cat.id?'active':''}" data-shop-cat="${cat.id}" type="button" role="tab" aria-selected="${shopFilter===cat.id}">${cat.emoji||''} ${cat.label} (${cnt})</button>`;
+      }).join('')+
+    `</div>`+
+    `<div class="shopScroll"><div class="shopGrid">`+
+    filtered.map(it=>{
+      const isOwned=hasCosmetic(owned,it.id);
+      const isEq=hasCosmetic(equipped,it.id);
+      const canAfford=shards>=it.cost;
+      const btnText=!isOwned?(canAfford?`구매 (${it.cost}✨)`:`부족 (${it.cost}✨)`):(isEq?'✓ 착용중 (해제)':'장착하기');
+      const btnStyle=!isOwned
+        ?(canAfford?'':'opacity:.72;background:#ffffff24;color:#ffd2d2;box-shadow:none')
+        :(isEq?'background:linear-gradient(#ffe485,#f7b84b);color:#42233c':'');
+      return `<div class="shopItemCard ${isEq?'equipped':''}" data-item-id="${it.id}">`+
+        `<div>`+
+          `<div class="shopItemTop">${it.emoji||'✨'} ${it.name}${isOwned?'<span class="shopBadge">보유</span>':''}${isEq?'<span class="shopBadge eq">착용중</span>':''}</div>`+
+          `<div class="shopItemMeta">${it.cost} ${currency} · ${it.desc||'장식 아이템'}</div>`+
+        `</div>`+
+        `<button class="btn alt" data-buy-id="${it.id}" type="button" style="padding:6px 10px;margin:0;font-size:11px;${btnStyle}">${btnText}</button>`+
+      `</div>`;
+    }).join('')+
+    `</div></div>`;
+
+  if($('shopSaveHint')){
+    $('shopSaveHint').textContent=`${cMeta.emoji} ${cMeta.name} 미리보기 · 총 ${items.length}종${persistentSave?' · 자동 저장':' · 임시 세션'}`;
+  }
+
+  const unequipAllBtn=$('shopUnequipAll');
+  if(unequipAllBtn)unequipAllBtn.onclick=()=>{
+    equipped=[];
+    saveShopState();
+    toast('모든 꾸미기를 해제했어요');
+    renderShop();
+    world(idleAnimClock||0);
+  };
+
+  $('shopItems').querySelectorAll('[data-shop-char]').forEach(b=>b.onclick=()=>{
+    setSelectedChar(+b.dataset.shopChar,true);
+    renderShop();
+  });
+  $('shopItems').querySelectorAll('[data-shop-angle]').forEach(b=>b.onclick=()=>{
+    shopPreviewAngle=b.dataset.shopAngle;
+    renderShop();
+    world(idleAnimClock||0);
+  });
+  $('shopItems').querySelectorAll('[data-shop-cat]').forEach(b=>b.onclick=()=>{
+    shopFilter=b.dataset.shopCat;
+    renderShop();
+  });
+
+  $('shopItems').querySelectorAll('[data-buy-id]').forEach(b=>b.onclick=()=>{
+    const it=findShopItem(b.dataset.buyId);
+    if(!it)return;
+    if(!hasCosmetic(owned,it.id)){
+      if(shards<it.cost){
+        toast(`별빛 조각이 ${it.cost-shards}개 더 필요해요!`);
+        return;
+      }
+      shards-=it.cost;
+      owned.push(it.id);
+      if(!hasCosmetic(equipped,it.id))equipped.push(it.id);
+      saveShopState();
+      $('shards').textContent=shards;
+      syncLobbyVisibility(false);
+      toast(it.name+' 구매 및 착용!');
+    }else{
+      if(hasCosmetic(equipped,it.id)){
+        equipped=equipped.filter(x=>String(x)!==String(it.id));
+        toast(it.name+' 해제');
+      }else{
+        equipped.push(it.id);
+        toast(it.name+' 착용!');
+      }
+      saveShopState();
+    }
+    renderShop();
+    world(idleAnimClock||0);
   });
 }
-$('shopOpen').onclick=()=>{if(state==='run'||state==='countdown'){clearTimeout(cdTimer);$('countdown').classList.add('hidden');state='paused';cancelAnimationFrame(raf)}renderShop();$('shop').classList.remove('hidden')};
-$('shopClose').onclick=()=>{$('shop').classList.add('hidden');if(state==='paused'&&$('pause').classList.contains('hidden')){state='run';last=performance.now();raf=requestAnimationFrame(loop)}};
+
+function openShopDrawer(){
+  if(state==='run'||state==='countdown'){
+    clearTimeout(cdTimer);
+    $('countdown').classList.add('hidden');
+    state='paused';
+    cancelAnimationFrame(raf);
+  }else if(state==='intro'){
+    syncLobbyVisibility(false);
+  }
+  const shopEl=$('shop');
+  shopEl.classList.add('sideShop');
+  shopEl.classList.remove('hidden');
+  shopEl.style.display='flex';
+  shopEl.setAttribute('aria-hidden','false');
+  renderShop();
+  world(idleAnimClock||0);
+}
+function closeShopDrawer(){
+  const shopEl=$('shop');
+  if(document.activeElement&&shopEl.contains(document.activeElement))document.activeElement.blur();
+  shopEl.classList.add('hidden');
+  shopEl.style.display='none';
+  shopEl.setAttribute('aria-hidden','true');
+  shopPreviewAngle='front';
+  if(state==='intro'){
+    syncLobbyVisibility(true);
+    hud();
+    world(idleAnimClock||0);
+  }else if(state==='paused'&&$('pause').classList.contains('hidden')){
+    state='run';
+    last=performance.now();
+    raf=requestAnimationFrame(loop);
+  }
+}
+$('shopOpen').onclick=openShopDrawer;
+$('dockShop').onclick=openShopDrawer;
+$('shopClose').onclick=closeShopDrawer;
+if($('shopCloseTop'))$('shopCloseTop').onclick=closeShopDrawer;
+$('shop').addEventListener('click',e=>{if(e.target===$('shop'))closeShopDrawer();});
+
+$('start').onclick=start;
+$('soloStart').onclick=startSolo;
 
 floor=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(storage.getItem('star_final_floor')||1)||1)));
-$('floor').textContent='🏰 '+floor+'층 · '+seasonInfo(floor).world;
-$('shards').textContent=shards;
+course=buildCourse(floor);
+playerX=0;
+setSelectedChar(activeChar,false);
+syncLobbyVisibility(true);
+hud();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='countdown'))$('pauseOpen').click()});
 $('musicToggle').onclick=()=>{musicOn=!musicOn;storage.setItem('star_music',musicOn?'1':'0');$('musicToggle').textContent=musicOn?'♫':'♪ ×'};
 
-$('newGame').onclick=()=>{
-  if(!confirm('새 게임을 시작하면 저장된 층과 장식이 모두 초기화돼요.\n아빠에게 먼저 물어봤나요?'))return;
+function runNewGame(){
+  if(!confirm('새 게임을 시작하면 저장된 층과 장식이 모두 초기화돼요.\n진행할까요?'))return;
   if(!confirm('정말 1층부터 처음 다시 시작할까요?'))return;
-  floor=1;shards=0;owned=[];
-  for(const [k,v] of Object.entries({star_final_floor:1,star_final_shards:0,star_final_owned:'[]',star_final_complete:0}))storage.setItem(k,v);
+  floor=1;shards=0;owned=[];equipped=[];
+  for(const [k,v] of Object.entries({star_final_floor:1,star_final_shards:0,star_final_owned:'[]',star_final_equipped:'[]',star_final_complete:0}))storage.setItem(k,v);
   start();
-};
-$('saveNotice').textContent='저장된 진행: '+floor+'층'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
-course=buildCourse(floor);world(0);
+}
+  if($('dockModel'))$('dockModel').onclick=()=>{
+    modelModePref=isExternalGlbEnabled()?'builtin':'glb';
+    storage.setItem('star_final_model_mode',modelModePref);
+    syncModelToggleUi();
+    toast(isExternalGlbEnabled()?'✨ Blender 3D 모델 슬롯 활성화':'🧩 기본 내장 3D 모델로 전환');
+    world(idleAnimClock||0);
+  };
+  syncModelToggleUi();
+  window.__STARLIGHT_GLB_STATUS__=()=>{
+    const fs=getFloorState(floor);
+    const charIdx=currentDisplayChar();
+    const url=getExternalGlbUrl(charIdx,fs.mount.id);
+    return {enabled:isExternalGlbEnabled(),usedLastFrame:lastRenderUsedGlb,url,status:glbSlots?glbSlots.getStatus(url):'none',charIdx,vehicleId:fs.mount.id};
+  };
+  if($('newGame'))$('newGame').onclick=runNewGame;
+$('dockNew').onclick=runNewGame;
+$('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터: '+CHAR_META[activeChar].name+'('+CHAR_META[activeChar].role+')'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
+world(0);
+last=performance.now();
+cancelAnimationFrame(raf);
+raf=requestAnimationFrame(loop);
 
 const originalSet=storage.setItem.bind(storage),originalGet=storage.getItem.bind(storage),testStore=new Map();
 storage.setItem=(k,v)=>{if(adminTest)testStore.set(k,String(v));else originalSet(k,v)};
@@ -958,7 +1688,7 @@ function adminOpen(){
   adminWasRunning=state==='run';
   if(adminWasRunning){state='paused';cancelAnimationFrame(raf)}
   $('adminFloor').value=floor;$('adminGoal').value=adminGoal??0;$('adminTime').value=adminDuration;
-  $('adminInfo').textContent=`현재 ${floor}층 · ${soloMode?'솔로·언니':(sister?'동생':'언니')} · ${score}점`;
+  $('adminInfo').textContent=`현재 ${floor}층 · ${soloMode?'솔로·'+(sister?'동생':'언니'):(sister?'동생':'언니')} · ${score}점`;
   $('adminPanel').hidden=false;
   for(const k of ['adminSetScore','adminFinish','adminPowers'])$(k).disabled=!(adminTest&&state==='paused');
 }
@@ -989,17 +1719,17 @@ $('adminFinish').onclick=()=>{if(adminTest&&state==='paused'){score=num('adminSc
 $('adminPowers').onclick=()=>{if(adminTest&&state==='paused'){magnet=8;shield=8;boost=6;hud();adminClose()}};
 $('adminExit').onclick=()=>{if(adminTest){if(confirm('테스트를 종료하고 실제 저장으로 돌아갈까요?'))location.reload()}else adminClose()};
 
-const towerWorlds=['별빛 마을','캔디 왕국','구름 도시','우주 정거장'],towerColors=['#78e6bc','#ff9dcb','#9edaff','#a9a0ff'];
+const towerColors=['#78e6bc','#ff9dcb','#9edaff','#a9a0ff'];
 let towerFrame=0,towerDone=null;
-const towerPortraits=[...$('intro').querySelectorAll('.hero img')].map(e=>e.cloneNode());
+const towerPortraits=CHAR_META.map(c=>{const im=new Image();im.src=c.svg;return im;});
 function towerAscend(from,to,done){
   if(towerDone)return;
   const milestone=from%400===0?400:from%100===0?100:from%50===0?50:from%10===0?10:1;
-  const seconds={1:2,10:3,50:4,100:6,400:8}[milestone],sn=Math.floor((to-1)/100)%4;
+  const seconds={1:2,10:3,50:4,100:6,400:8}[milestone],toState=getFloorState(to),sn=toState.seasonIndex;
   const scene=$('towerScene'),cv=$('towerCanvas'),ctx=cv.getContext('2d');
   towerDone=done;scene.hidden=false;
   $('towerTitle').textContent=milestone===400?'새로운 별빛 대모험!':milestone===100?'새로운 세계의 문이 열렸어요!':milestone===50?'황금빛 관문 돌파!':milestone===10?'별빛 이정표 달성!':'두 자매가 함께 한 층 더!';
-  $('towerSub').textContent=milestone>=100?towerWorlds[sn]+' · '+['달리기','킥보드','자전거','카트'][sn]:'별빛 계단을 따라 올라가요';
+  $('towerSub').textContent=toState.season.world+' · '+toState.season.vehicle+' 구간 ('+to+'층 · '+toState.adventureNum+'차 모험)';
   let startTime=performance.now();
   function draw(now){
     if(!towerDone)return;
@@ -1019,18 +1749,8 @@ function towerAscend(from,to,done){
       ctx.fillStyle='#554c86';ctx.fillRect(cx-r*.18,y-step*.75,r*.36,step*.48);
       ctx.fillStyle='#fff0ae';ctx.fillRect(cx-r*.11,y-step*.68,r*.22,step*.34);
     }
-    for(let i=0;i<22;i++){
-      let a=i*.31+e*2.2,y=base-i*step*.19+e*step*2,x=cx+Math.sin(a)*r*1.24;
-      if(Math.cos(a)<0)continue;
-      ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.ellipse(x,y,r*.25,step*.13,0,0,7);ctx.fill();
-    }
     let yy=base-step*(.5+e*2),xx=cx+Math.sin(e*2.1)*r*.7,sz=Math.min(h*.23,w*.18);
     for(let i=0;i<2;i++){let im=towerPortraits[i];if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,xx+(i-.5)*sz*.85-sz/2,yy-sz+Math.sin(p*35+i)*4,sz,sz)}
-    if(milestone>=50){
-      ctx.strokeStyle=towerColors[sn];ctx.lineWidth=8;ctx.shadowBlur=22;ctx.shadowColor='#fff2a0';
-      ctx.beginPath();ctx.ellipse(cx,base-step*2.5,r*.6,step*.85,0,0,7);ctx.stroke();ctx.shadowBlur=0;
-      for(let i=0;i<24;i++){let a=i*2.4,rr=(p*3%1)*r*1.8;ctx.fillStyle=['#ffe99a','#fff','#ff9dcb'][i%3];ctx.fillRect(cx+Math.cos(a)*rr,base-step*3+Math.sin(a)*rr,4,4)}
-    }
     $('towerProgress').textContent=p>.78?to+'층 도착!':from+'층 → '+to+'층';
     if(p<1)towerFrame=requestAnimationFrame(draw);else towerEnd();
   }
@@ -1038,17 +1758,99 @@ function towerAscend(from,to,done){
 }
 function towerEnd(){if(!towerDone)return;cancelAnimationFrame(towerFrame);let fn=towerDone;towerDone=null;$('towerScene').hidden=true;fn()}
 $('towerSkip').onclick=towerEnd;
+
 function showTowerMap(){
-  let cycle=Math.floor((floor-1)/400),start=cycle*400+1;
-  $('towerMapRows').innerHTML='<p>현재 '+floor+'층 · '+(cycle+1)+'번째 대모험</p>'+towerWorlds.map((n,i)=>{
-    let a=start+i*100,b=a+99;
-    return '<div class="maprow '+(floor>=a&&floor<=b?'current':'')+'">'+(floor>b?'✓':floor>=a?'★':'☁')+' '+a+'–'+b+'층 · '+n+'</div>';
-  }).join('')+'<p>☁ 더 높은 세계가 기다리고 있어요!</p>';
+  const fs=getFloorState(floor);
+  const cycle=fs.cycle,startF=cycle*400+1,endF=startF+399;
+  const curSeason=fs.seasonIndex;
+  const floorInCycle=fs.floorInCycle;
+  const overallPct=Math.max(1,Math.min(100,(floorInCycle/400)*100));
+  const cMeta=CHAR_META[currentDisplayChar()===1?1:0];
+  const seasonIcons=['🏃','🛴','🚲','🏎️'];
+  const seasonAccents=['#78e6bc','#ff9dcb','#9edaff','#b9a6ff'];
+  const seasonMeta=[0,1,2,3].map(i=>{
+    const s=getSeasonByIndex(i);
+    return {icon:seasonIcons[i],name:s.name,world:s.world,vehicle:s.vehicle,speedMult:s.speedMult,accent:seasonAccents[i]};
+  });
+  const nextGateFloor=curSeason<3?(startF+(curSeason+1)*100):endF;
+  const remainToGate=Math.max(0,nextGateFloor-floor);
+  const nextHint=curSeason<3
+    ?`다음 탈것(${seasonMeta[curSeason+1].icon} ${seasonMeta[curSeason+1].vehicle} · ${nextGateFloor}층)까지 ${remainToGate}층 남음`
+    :(remainToGate>0?`🏆 ${endF}층 대모험 정상까지 ${remainToGate}층 남음`:`🏆 ${endF}층 정상 도달! 다음 순환 세계가 기다려요`);
+
+  // Order seasons TOP -> BOTTOM (400F summit at top, 1F start at bottom)
+  const seasonRows=[3,2,1,0].map(i=>{
+    const a=startF+i*100,b=a+99,sm=seasonMeta[i];
+    const isCur=(floor>=a&&floor<=b);
+    const isDone=(floor>b);
+    const localInSeason=isDone?100:(isCur?(floor-a+1):0);
+    const pct=Math.max(isCur?2:0,Math.min(100,localInSeason));
+    const cardCls=isCur?'activeSeason':(isDone?'doneSeason':'lockedSeason');
+    const badgeCls=isCur?'current':(isDone?'done':'');
+    const statusBadge=isDone?'클리어 ✓':(isCur?`📍 현재 ${floor}층`:'도전 예정 🔒');
+    const ticks=[0,24,49,74,99].map(off=>{
+      const tf=a+off;
+      const cls=isCur&&Math.abs(floor-tf)<=12?'here':(floor>=tf?'reached':'');
+      return `<span class="${cls}">${tf}층</span>`;
+    }).join('');
+    return `<div class="mapRowCard ${cardCls}" data-season-idx="${i}">
+      <span class="mapNodeDot" aria-hidden="true"></span>
+      <div class="mapRowTop">
+        <div>
+          <div class="mapSeasonTitle"><span>${sm.icon}</span><span>${a}–${b}층 · ${sm.world}</span></div>
+          <div class="mapSeasonSub">${sm.name} · 탈것: <b>${sm.vehicle}</b>${isCur?` · 시즌 진행 ${localInSeason}/100층`:''}</div>
+        </div>
+        <span class="mapMarker ${badgeCls}">${statusBadge}</span>
+      </div>
+      ${(isCur||isDone)?`<div class="mapSeasonBarWrap">
+        <div class="mapSeasonTrack">
+          <div class="mapSeasonFill" style="width:${pct}%;background:linear-gradient(90deg,${sm.accent},#ffe485)"></div>
+          ${isCur?`<span class="mapSeasonPin" style="left:${pct}%" title="현재 ${floor}층"></span>`:''}
+        </div>
+        <div class="mapMilestones">${ticks}</div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+
+  $('towerMapRows').innerHTML=
+    `<div class="mapHeroBanner">`+
+      `<div class="mapHeroLeft">`+
+        `<img class="mapHeroAvatar" src="${cMeta.svg}" alt="${cMeta.name}">`+
+        `<div>`+
+          `<div class="mapHeroTitle">📍 현재 위치: ${floor}층 (${seasonMeta[curSeason].world})</div>`+
+          `<div class="mapHeroSub">${cycle+1}차 대모험 (${startF}–${endF}층) · ${seasonMeta[curSeason].icon} ${seasonMeta[curSeason].vehicle}</div>`+
+          `<div class="mapNextHint">${nextHint}</div>`+
+        `</div>`+
+      `</div>`+
+      `<span class="mapMarker current" id="mapCurrentFloorBadge">📍 ${floor}층</span>`+
+    `</div>`+
+    `<div class="mapOverallWrap">`+
+      `<div class="mapOverallHead"><span>출발 ${startF}층</span><span>전체 진행 ${floorInCycle} / 400층 (${Math.round(overallPct)}%)</span><span>🏆 정상 ${endF}층</span></div>`+
+      `<div class="mapOverallTrack">`+
+        `<div class="mapOverallFill" style="width:${overallPct}%"></div>`+
+        `<span class="mapOverallPin" style="left:${overallPct}%" title="현재 ${floor}층"></span>`+
+      `</div>`+
+    `</div>`+
+    `<div style="text-align:left"><span class="mapSummitTag">⬆ 위로 올라갈수록 높은 층 · ${endF}층 정상</span></div>`+
+    `<div class="mapPathWrap">`+
+      `<div class="mapSpine"><div class="mapSpineFill" style="height:${overallPct}%"></div></div>`+
+      seasonRows+
+    `</div>`;
+
   $('towerMap').hidden=false;
+  $('towerMap').setAttribute('aria-hidden','false');
 }
-$('towerMapIntro').onclick=showTowerMap;
+function closeTowerMap(){
+  const mapEl=$('towerMap');
+  if(document.activeElement&&mapEl.contains(document.activeElement))document.activeElement.blur();
+  mapEl.hidden=true;
+  mapEl.setAttribute('aria-hidden','true');
+}
+$('dockMap').onclick=showTowerMap;
 $('towerMapPause').onclick=showTowerMap;
-$('towerMapClose').onclick=()=>$('towerMap').hidden=true;
+$('towerMapClose').onclick=closeTowerMap;
+if($('towerMapCloseTop'))$('towerMapCloseTop').onclick=closeTowerMap;
+$('towerMap').addEventListener('click',e=>{if(e.target===$('towerMap'))closeTowerMap();});
 $('towerPreview').onclick=()=>{let f=num('adminFloor',1,Number.MAX_SAFE_INTEGER-1,1);$('adminPanel').hidden=true;towerAscend(f,f+1,()=>{$('adminPanel').hidden=false})};
 
 if('serviceWorker' in navigator){

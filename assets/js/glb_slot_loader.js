@@ -493,7 +493,9 @@
       };
 
       // Compute frame-0 world-space minY across all mesh nodes so feet/wheels land cleanly on y = 0
-      this._evaluatePose(asset, 0, 'Idle');
+      const uUp = (url || '').toUpperCase();
+      const initClip = uUp.includes('SCOOTER') ? 'KickboardRide' : uUp.includes('BIKE') ? 'BicycleRide' : uUp.includes('KART') ? 'KartDrive' : 'Idle';
+      this._evaluatePose(asset, 0, initClip);
       let minY = Infinity, maxY = -Infinity;
       for (const n of nodes) {
         if (n.mesh < 0) continue;
@@ -557,19 +559,48 @@
         n.s.set(n.baseS);
       }
       if (asset.animations.length) {
-        const exact = clipName && asset.animByName[clipName];
-        if (exact) {
-          this._applyAnim(asset, exact, timeSec);
-        } else if (asset.animByName.Idle && clipName === 'Idle') {
-          this._applyAnim(asset, asset.animByName.Idle, timeSec);
-        } else if (asset.animByName.RunCycle && (clipName === 'RunCycle' || clipName === 'Jump' || clipName === 'Land')) {
-          this._applyAnim(asset, asset.animByName.RunCycle, timeSec);
-        } else if (asset.animByName.Idle && asset.animByName.RunCycle) {
-          // Multi-clip character GLB: default to Idle if clip name not explicitly RunCycle
-          this._applyAnim(asset, asset.animByName.Idle, timeSec);
+        const isBlackAsset = asset.url && asset.url.toUpperCase().includes('BLACK_');
+        const isVehicleClip = clipName === 'KickboardRide' || clipName === 'BicycleRide' || clipName === 'KartDrive';
+        const hasVehicleTracks = asset.animations.some(a =>
+          /^(FIT5|BIKE_PREVIEW|FINAL M26|FINAL DRIVE M26)/.test(a.name)
+        );
+        if (isVehicleClip && hasVehicleTracks) {
+          // Play all vehicle part tracks + matching rider track (skipping unrelated exported NLA/scene actions)
+          const riderMatch =
+            clipName === 'KickboardRide'
+              ? (asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW.001'] || asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW'] || asset.animByName['PORONG_SCOOTER_RIDE_FIT5'])
+              : clipName === 'BicycleRide'
+              ? (asset.animByName['LUMI_BIKE_RIDE_PREVIEW.001'] || asset.animByName['LUMI_BIKE_RIDE_PREVIEW'] || asset.animByName['PORONG_BIKE_PREVIEW.001'])
+              : (asset.animByName['LUMI_CONTACT_KART.001'] || asset.animByName['LUMI_CONTACT_KART'] || asset.animByName['LUMI_KART_RIDE_PREVIEW']);
+          for (const anim of asset.animations) {
+            if (/^(FIT5|BIKE_PREVIEW|FINAL M26|FINAL DRIVE M26)/.test(anim.name)) {
+              this._applyAnim(asset, anim, timeSec);
+            }
+          }
+          if (riderMatch) this._applyAnim(asset, riderMatch, timeSec);
         } else {
-          // Multi-object vehicle GLB (SCOOTER / BIKE / KART): play all tracks together
-          for (const anim of asset.animations) this._applyAnim(asset, anim, timeSec);
+          // Character runner clip selection: prefer BLACK_* tracks on BLACK assets, then exact clipName
+          const blackClip = isBlackAsset && clipName ? asset.animByName['BLACK_' + clipName] : null;
+          const exact = blackClip || (clipName && asset.animByName[clipName]);
+          if (exact) {
+            this._applyAnim(asset, exact, timeSec);
+          } else if (isBlackAsset && asset.animByName.BLACK_Idle && (clipName === 'Idle' || clipName === 'Ready')) {
+            this._applyAnim(asset, asset.animByName.BLACK_Idle, timeSec);
+          } else if (isBlackAsset && asset.animByName.BLACK_Victory && clipName === 'GoalCeremony') {
+            this._applyAnim(asset, asset.animByName.BLACK_Victory, timeSec);
+          } else if (isBlackAsset && asset.animByName.BLACK_RunCycle && (clipName === 'RunCycle' || clipName === 'Land')) {
+            this._applyAnim(asset, asset.animByName.BLACK_RunCycle, timeSec);
+          } else if (isBlackAsset && asset.animByName.BLACK_Idle) {
+            this._applyAnim(asset, asset.animByName.BLACK_Idle, timeSec);
+          } else if (asset.animByName.Idle && clipName === 'Idle') {
+            this._applyAnim(asset, asset.animByName.Idle, timeSec);
+          } else if (asset.animByName.RunCycle && (clipName === 'RunCycle' || clipName === 'Jump' || clipName === 'Land')) {
+            this._applyAnim(asset, asset.animByName.RunCycle, timeSec);
+          } else if (asset.animByName.Idle && asset.animByName.RunCycle) {
+            this._applyAnim(asset, asset.animByName.Idle, timeSec);
+          } else {
+            for (const anim of asset.animations) this._applyAnim(asset, anim, timeSec);
+          }
         }
       }
       const updateNode = (idx, parentWorld) => {

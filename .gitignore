@@ -1,0 +1,9 @@
+# Blender 원본/작업 파일 및 임시 파일 제외 (대용량 보호)
+blender_work/
+*.blend
+*.blend1
+*.blend2
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

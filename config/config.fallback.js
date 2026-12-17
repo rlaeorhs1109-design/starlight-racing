@@ -1,5 +1,5 @@
 window.STARLIGHT_DEFAULT_CONFIG = {
-  "version": "MASTER29-04-step4-2",
+  "version": "MASTER29-05-black",
   "title": "STARLIGHT RACING · 별빛 무한의 탑",
   "maxDpr": 1.35,
   "defaultDurationSec": 40,
@@ -338,8 +338,27 @@ window.STARLIGHT_DEFAULT_CONFIG = {
       "kickboard": "./assets/models/LUMI_SCOOTER_M29_04.glb",
       "bicycle": "./assets/models/LUMI_BIKE_M29_04.glb",
       "kart": "./assets/models/LUMI_KART_M29_04.glb"
+    },
+    "black": {
+      "runner": "./assets/models/BLACK_RUN_M29_05.glb",
+      "kickboard": "./assets/models/BLACK_SCOOTER_M29_05.glb",
+      "bicycle": "./assets/models/BLACK_BIKE_M29_05.glb",
+      "kart": "./assets/models/BLACK_KART_M29_05.glb"
     }
   },
+  "characterMountOverrides": {
+    "black": {
+      "runner": { "characterScale": 1.0, "cosmeticYOffset": 0.02 },
+      "kickboard": { "characterScale": 1.0, "cosmeticYOffset": 0.08 },
+      "bicycle": { "characterScale": 1.0, "cosmeticYOffset": 0.14 },
+      "kart": { "characterScale": 1.0, "cosmeticYOffset": -0.08 }
+    }
+  },
+  "coopPairs": [
+    { "id": "porong_lumi", "label": "포롱(언니) + 루미(동생)", "members": [0, 1] },
+    { "id": "porong_black", "label": "포롱(언니) + 블랙(엄마)", "members": [0, 2] },
+    { "id": "lumi_black", "label": "루미(동생) + 블랙(엄마)", "members": [1, 2] }
+  ],
   "ui": {
     "lobbyStartButtonLabel": "🚀 게임속으로 출발",
     "hideDuplicateButtonsInLaunchModal": true,
@@ -348,7 +367,7 @@ window.STARLIGHT_DEFAULT_CONFIG = {
   }
 };
 window.STARLIGHT_DEFAULT_SHOP = {
-  "version": "MASTER29-04-step4-2",
+  "version": "MASTER29-05-black",
   "currencyLabel": "조각",
   "allowMultiEquip": true,
   "categories": [

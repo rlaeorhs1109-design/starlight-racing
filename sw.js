@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'v1_3_modular';
+const CACHE_NAME = CACHE_PREFIX + 'master29_04_deploy1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   './config/config.fallback.js',
   './assets/data/characters_rig.js',
   './assets/data/scenery_pack.js',
+  './assets/js/glb_slot_loader.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png'
@@ -38,8 +39,12 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-  if (isHtml) {
+  const isFreshFirst =
+    req.mode === 'navigate' ||
+    (req.headers.get('accept') || '').includes('text/html') ||
+    req.url.includes('/config/') ||
+    req.url.includes('/assets/js/');
+  if (isFreshFirst) {
     event.respondWith(
       fetch(req)
         .then(res => {

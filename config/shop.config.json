@@ -1,32 +1,104 @@
 {
+  "version": "MASTER29-04-step2",
+  "currencyLabel": "조각",
+  "allowMultiEquip": true,
+  "categories": [
+    { "id": "all", "label": "전체", "emoji": "✨" },
+    { "id": "head", "label": "머리", "emoji": "👑" },
+    { "id": "back", "label": "등", "emoji": "🪽" },
+    { "id": "trail", "label": "발자국", "emoji": "🌈" },
+    { "id": "aura", "label": "오라", "emoji": "🌌" }
+  ],
   "items": [
     {
       "id": 0,
       "name": "별빛 왕관",
       "cost": 30,
       "emoji": "👑",
-      "desc": "머리 위에 빛나는 왕관"
+      "slot": "head",
+      "desc": "반짝이는 황금 별빛 왕관",
+      "visual": { "preset": "crown", "color": [1.0, 0.84, 0.24], "accent": [1.0, 0.96, 0.55] }
     },
     {
       "id": 1,
       "name": "무지개 발자국",
       "cost": 45,
       "emoji": "🌈",
-      "desc": "달릴 때 반짝이는 트레일"
+      "slot": "trail",
+      "desc": "달릴 때마다 남는 알록달록 발자국",
+      "visual": { "preset": "rainbow_trail", "color": [1.0, 0.42, 0.64], "accent": [0.35, 0.92, 0.82] }
     },
     {
       "id": 2,
       "name": "요정 날개",
       "cost": 60,
       "emoji": "🪽",
-      "desc": "점프와 비행에 어울리는 날개"
+      "slot": "back",
+      "desc": "살랑이는 라벤더 요정 날개",
+      "visual": { "preset": "wings", "color": [0.82, 0.72, 1.0], "accent": [1.0, 0.88, 0.98] }
     },
     {
       "id": 3,
       "name": "은하 오라",
       "cost": 80,
       "emoji": "🌌",
-      "desc": "주변을 감도는 별빛 링"
+      "slot": "aura",
+      "desc": "주변을 감싸는 은하수 별빛 링",
+      "visual": { "preset": "galaxy_aura", "color": [1.0, 0.83, 0.45], "accent": [0.68, 0.58, 1.0] }
+    },
+    {
+      "id": 4,
+      "name": "사탕 리본 머리띠",
+      "cost": 35,
+      "emoji": "🎀",
+      "slot": "head",
+      "desc": "달콤한 캔디 컬러 리본 장식",
+      "visual": { "preset": "ribbon", "color": [1.0, 0.48, 0.74], "accent": [1.0, 0.88, 0.94] }
+    },
+    {
+      "id": 5,
+      "name": "구름 솜사탕 꼬리",
+      "cost": 55,
+      "emoji": "☁️",
+      "slot": "back",
+      "desc": "몽실몽실 하늘 구름 장식",
+      "visual": { "preset": "cloud_tail", "color": [0.95, 0.98, 1.0], "accent": [0.76, 0.92, 1.0] }
+    },
+    {
+      "id": 6,
+      "name": "별가루 슈즈 트레일",
+      "cost": 70,
+      "emoji": "✨",
+      "slot": "trail",
+      "desc": "운동화·킥보드·자전거·카트에 빛나는 별가루",
+      "visual": { "preset": "stardust_trail", "color": [1.0, 0.95, 0.65], "accent": [0.68, 0.94, 1.0] }
+    },
+    {
+      "id": 7,
+      "name": "오로라 헤일로",
+      "cost": 95,
+      "emoji": "💫",
+      "slot": "aura",
+      "desc": "탑 정상에 어울리는 오로라 빛 고리",
+      "visual": { "preset": "aurora_halo", "color": [0.48, 0.96, 1.0], "accent": [0.92, 0.58, 1.0] }
+    },
+    {
+      "id": 8,
+      "name": "하트 별빛 티아라",
+      "cost": 50,
+      "emoji": "💖",
+      "slot": "head",
+      "desc": "핑크 크리스털 하트 보석 티아라",
+      "visual": { "preset": "tiara", "color": [1.0, 0.42, 0.68], "accent": [1.0, 0.92, 0.52] }
+    },
+    {
+      "id": 9,
+      "name": "유성우 별빛 망토",
+      "cost": 85,
+      "emoji": "🌠",
+      "slot": "back",
+      "desc": "등 뒤로 반짝이는 밤하늘 별빛 망토",
+      "visual": { "preset": "star_cape", "color": [0.36, 0.42, 0.88], "accent": [1.0, 0.86, 0.36] }
     }
   ]
 }

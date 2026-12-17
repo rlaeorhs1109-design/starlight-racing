@@ -1,8 +1,8 @@
 {
   "name": "STARLIGHT RACING · 별빛 무한의 탑",
   "short_name": "별빛 무한의 탑",
-  "description": "포롱과 루미의 협동 3D 레이싱 PWA",
-  "start_url": "./index.html",
+  "description": "포롱과 루미의 협동 3D 레이싱 PWA · 별빛 무한의 탑",
+  "start_url": "./launch.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
@@ -12,12 +12,29 @@
     {
       "src": "./assets/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./assets/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "별빛 무한의 탑 출발",
+      "short_name": "탑 출발",
+      "description": "포롱·루미 레이싱 바로 시작",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "./assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

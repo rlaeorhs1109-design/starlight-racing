@@ -1,5 +1,5 @@
 {
-  "version": "v1.3-modular",
+  "version": "MASTER29-04-step4-2",
   "title": "STARLIGHT RACING · 별빛 무한의 탑",
   "maxDpr": 1.35,
   "defaultDurationSec": 40,
@@ -8,6 +8,8 @@
     "floor": "star_final_floor",
     "shards": "star_final_shards",
     "owned": "star_final_owned",
+    "equipped": "star_final_equipped",
+    "character": "star_final_char",
     "music": "star_music"
   },
   "seasons": [
@@ -20,6 +22,7 @@
       "name": "🏃 시즌 1 러너",
       "world": "별빛 마을",
       "vehicle": "운동화 러너",
+      "vehicleId": "runner",
       "speedMult": 1.25,
       "palette": {
         "ground": [
@@ -67,6 +70,7 @@
       "name": "🛴 시즌 2 킥보드",
       "world": "캔디 왕국",
       "vehicle": "킥보드",
+      "vehicleId": "kickboard",
       "speedMult": 1.38,
       "palette": {
         "ground": [
@@ -114,6 +118,7 @@
       "name": "🚲 시즌 3 자전거",
       "world": "구름 도시",
       "vehicle": "자전거",
+      "vehicleId": "bicycle",
       "speedMult": 1.48,
       "palette": {
         "ground": [
@@ -161,6 +166,7 @@
       "name": "🏎️ 시즌 4 카트",
       "world": "우주 정거장",
       "vehicle": "카트",
+      "vehicleId": "kart",
       "speedMult": 1.6,
       "palette": {
         "ground": [
@@ -250,9 +256,94 @@
       "은하 관문"
     ]
   ],
+  "vehicleMounts": {
+    "runner": {
+      "id": "runner",
+      "label": "운동화 러너",
+      "meshKind": "XX",
+      "rideClip": "RunCycle",
+      "lobbyClip": "Idle",
+      "characterOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "vehicleOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "characterScale": 1.0,
+      "vehicleScale": 1.0,
+      "facingYaw": { "race": 3.141592653589793, "lobby": 0.0, "modelYawOffset": 0.0 },
+      "groundY": 0.0,
+      "shadowScale": [0.58, 0.025, 0.43],
+      "cosmeticYOffset": 0.0,
+      "cameraOffset": { "lobbyY": 2.15, "lobbyZ": 4.75, "lookY": 1.08 }
+    },
+    "kickboard": {
+      "id": "kickboard",
+      "label": "킥보드",
+      "meshKind": "KB",
+      "rideClip": "KickboardRide",
+      "lobbyClip": "KickboardRide",
+      "characterOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "vehicleOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "characterScale": 1.0,
+      "vehicleScale": 1.0,
+      "facingYaw": { "race": 3.141592653589793, "lobby": 0.0, "modelYawOffset": 0.0 },
+      "groundY": 0.0,
+      "shadowScale": [0.68, 0.025, 0.85],
+      "cosmeticYOffset": 0.08,
+      "cameraOffset": { "lobbyY": 2.25, "lobbyZ": 5.05, "lookY": 1.12 }
+    },
+    "bicycle": {
+      "id": "bicycle",
+      "label": "자전거",
+      "meshKind": "BK",
+      "rideClip": "BicycleRide",
+      "lobbyClip": "BicycleRide",
+      "characterOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "vehicleOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "characterScale": 1.0,
+      "vehicleScale": 1.0,
+      "facingYaw": { "race": 3.141592653589793, "lobby": 0.0, "modelYawOffset": 0.0 },
+      "groundY": 0.0,
+      "shadowScale": [0.72, 0.025, 1.05],
+      "cosmeticYOffset": 0.14,
+      "cameraOffset": { "lobbyY": 2.35, "lobbyZ": 5.25, "lookY": 1.16 }
+    },
+    "kart": {
+      "id": "kart",
+      "label": "카트",
+      "meshKind": "KT",
+      "rideClip": "KartDrive",
+      "lobbyClip": "KartDrive",
+      "characterOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "vehicleOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+      "characterScale": 1.0,
+      "vehicleScale": 1.0,
+      "facingYaw": { "race": 3.141592653589793, "lobby": 0.0, "modelYawOffset": 0.0 },
+      "groundY": 0.0,
+      "shadowScale": [1.05, 0.025, 1.25],
+      "cosmeticYOffset": -0.10,
+      "cameraOffset": { "lobbyY": 2.30, "lobbyZ": 5.45, "lookY": 1.02 }
+    }
+  },
   "models": {
-    "useExternalGlb": false,
-    "porong": "./assets/models/PORONG_V4.glb",
-    "lumi": "./assets/models/LUMI_V4.glb"
+    "useExternalGlb": true,
+    "activePack": "master29_04_lite",
+    "autoGround": true,
+    "externalScale": 1.08,
+    "porong": {
+      "runner": "./assets/models/PORONG_RUN_M29_04.glb",
+      "kickboard": "./assets/models/PORONG_SCOOTER_M29_04.glb",
+      "bicycle": "./assets/models/PORONG_BIKE_M29_04.glb",
+      "kart": "./assets/models/PORONG_KART_M29_04.glb"
+    },
+    "lumi": {
+      "runner": "./assets/models/LUMI_RUN_M29_04.glb",
+      "kickboard": "./assets/models/LUMI_SCOOTER_M29_04.glb",
+      "bicycle": "./assets/models/LUMI_BIKE_M29_04.glb",
+      "kart": "./assets/models/LUMI_KART_M29_04.glb"
+    }
+  },
+  "ui": {
+    "lobbyStartButtonLabel": "🚀 게임속으로 출발",
+    "hideDuplicateButtonsInLaunchModal": true,
+    "shopSidePlacement": "left-dock-character-visible",
+    "soloCharacterSelectable": true
   }
 }

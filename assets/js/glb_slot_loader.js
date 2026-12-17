@@ -1,0 +1,712 @@
+(() => {
+  'use strict';
+
+  // Self-contained glTF 2.0 (.glb) WebGL 1.0 skinned & textured renderer
+  // Designed for STARLIGHT RACING external Blender GLB replacement slots (zero external CDN dependencies).
+
+  const MAX_BONES = 28;
+
+  const GLB_SKIN_VS = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec2 aUv;
+    attribute vec4 aJoints;
+    attribute vec4 aWeights;
+    uniform mat4 uBones[${MAX_BONES}];
+    uniform mat4 uModel;
+    uniform mat4 uViewProj;
+    varying vec3 vN;
+    varying vec3 vW;
+    varying vec2 vUv;
+    void main() {
+      mat4 skin =
+        aWeights.x * uBones[int(aJoints.x)] +
+        aWeights.y * uBones[int(aJoints.y)] +
+        aWeights.z * uBones[int(aJoints.z)] +
+        aWeights.w * uBones[int(aJoints.w)];
+      vec4 p = skin * vec4(aPos, 1.0);
+      vec4 w = uModel * p;
+      vW = w.xyz;
+      vN = mat3(uModel) * mat3(skin) * aNorm;
+      vUv = aUv;
+      gl_Position = uViewProj * w;
+    }
+  `;
+
+  const GLB_STATIC_VS = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec2 aUv;
+    uniform mat4 uModel;
+    uniform mat4 uViewProj;
+    varying vec3 vN;
+    varying vec3 vW;
+    varying vec2 vUv;
+    void main() {
+      vec4 w = uModel * vec4(aPos, 1.0);
+      vW = w.xyz;
+      vN = mat3(uModel) * aNorm;
+      vUv = aUv;
+      gl_Position = uViewProj * w;
+    }
+  `;
+
+  const GLB_FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform float uHasTex;
+    uniform vec4 uBaseColor;
+    uniform vec3 uLightDir;
+    varying vec3 vN;
+    varying vec3 vW;
+    varying vec2 vUv;
+    void main() {
+      vec4 tex = uHasTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
+      vec3 base = tex.rgb * uBaseColor.rgb;
+      float ndl = max(dot(normalize(vN), normalize(uLightDir)), 0.0);
+      float rim = pow(1.0 - max(dot(normalize(vN), vec3(0.0, 0.25, 0.96)), 0.0), 2.5) * 0.14;
+      float shade = 0.68 + 0.34 * ndl;
+      vec3 col = base * shade + vec3(rim);
+      float fog = smoothstep(26.0, 68.0, length(vW - vec3(0.0, 3.0, 9.0)));
+      col = mix(col, vec3(0.68, 0.80, 0.95), fog * 0.24);
+      gl_FragColor = vec4(col, tex.a * uBaseColor.a);
+    }
+  `;
+
+  function compileShader(gl, type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error('GLB shader compile error: ' + gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function createProgram(gl, vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error('GLB program link error: ' + gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // Column-major 4x4 matrix math (Float32Array)
+  function m4Identity(out) {
+    out.fill(0);
+    out[0] = out[5] = out[10] = out[15] = 1;
+    return out;
+  }
+
+  function m4Mul(out, a, b) {
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+          a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+    for (let c = 0; c < 4; c++) {
+      const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];
+      out[c*4]   = a00*b0 + a10*b1 + a20*b2 + a30*b3;
+      out[c*4+1] = a01*b0 + a11*b1 + a21*b2 + a31*b3;
+      out[c*4+2] = a02*b0 + a12*b1 + a22*b2 + a32*b3;
+      out[c*4+3] = a03*b0 + a13*b1 + a23*b2 + a33*b3;
+    }
+    return out;
+  }
+
+  function m4FromTRS(out, t, q, s) {
+    const x=q[0],y=q[1],z=q[2],w=q[3];
+    const x2=x+x,y2=y+y,z2=z+z;
+    const xx=x*x2,xy=x*y2,xz=x*z2,yy=y*y2,yz=y*z2,zz=z*z2,wx=w*x2,wy=w*y2,wz=w*z2;
+    const sx=s[0],sy=s[1],sz=s[2];
+    out[0]=(1-(yy+zz))*sx; out[1]=(xy+wz)*sx; out[2]=(xz-wy)*sx; out[3]=0;
+    out[4]=(xy-wz)*sy; out[5]=(1-(xx+zz))*sy; out[6]=(yz+wx)*sy; out[7]=0;
+    out[8]=(xz+wy)*sz; out[9]=(yz-wx)*sz; out[10]=(1-(xx+yy))*sz; out[11]=0;
+    out[12]=t[0]; out[13]=t[1]; out[14]=t[2]; out[15]=1;
+    return out;
+  }
+
+  function m4Invert(out, m) {
+    const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],
+          a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+    const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,
+          b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,
+          b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,
+          b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+    let det=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if (!det) return m4Identity(out);
+    det = 1.0 / det;
+    out[0]=(a11*b11-a12*b10+a13*b09)*det; out[1]=(a02*b10-a01*b11-a03*b09)*det;
+    out[2]=(a31*b05-a32*b04+a33*b03)*det; out[3]=(a22*b04-a21*b05-a23*b03)*det;
+    out[4]=(a12*b08-a10*b11-a13*b07)*det; out[5]=(a00*b11-a02*b08+a03*b07)*det;
+    out[6]=(a32*b02-a30*b05-a33*b01)*det; out[7]=(a20*b05-a22*b02+a23*b01)*det;
+    out[8]=(a10*b10-a11*b08+a13*b06)*det; out[9]=(a01*b08-a00*b10-a03*b06)*det;
+    out[10]=(a30*b04-a31*b02+a33*b00)*det; out[11]=(a21*b02-a20*b04-a23*b00)*det;
+    out[12]=(a11*b07-a10*b09-a12*b06)*det; out[13]=(a00*b09-a01*b07+a02*b06)*det;
+    out[14]=(a31*b01-a30*b03-a32*b00)*det; out[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return out;
+  }
+
+  function quatSlerp(out, a, b, t) {
+    let ax=a[0],ay=a[1],az=a[2],aw=a[3];
+    let bx=b[0],by=b[1],bz=b[2],bw=b[3];
+    let dot = ax*bx + ay*by + az*bz + aw*bw;
+    if (dot < 0) { dot = -dot; bx = -bx; by = -by; bz = -bz; bw = -bw; }
+    let s0, s1;
+    if (1 - dot > 0.0005) {
+      const om = Math.acos(Math.min(1, dot));
+      const sinOm = Math.sin(om);
+      s0 = Math.sin((1 - t) * om) / sinOm;
+      s1 = Math.sin(t * om) / sinOm;
+    } else {
+      s0 = 1 - t;
+      s1 = t;
+    }
+    out[0]=s0*ax+s1*bx; out[1]=s0*ay+s1*by; out[2]=s0*az+s1*bz; out[3]=s0*aw+s1*bw;
+    const len = Math.hypot(out[0], out[1], out[2], out[3]) || 1;
+    out[0]/=len; out[1]/=len; out[2]/=len; out[3]/=len;
+    return out;
+  }
+
+  const COMP_MAP = {
+    5120: [Int8Array, 1],
+    5121: [Uint8Array, 1],
+    5122: [Int16Array, 2],
+    5123: [Uint16Array, 2],
+    5125: [Uint32Array, 4],
+    5126: [Float32Array, 4]
+  };
+  const TYPE_COUNT = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+
+  function readAccessor(gltf, binBuf, binBase, accIdx) {
+    const acc = gltf.accessors[accIdx];
+    const bv = gltf.bufferViews[acc.bufferView];
+    const [TypedArr, compBytes] = COMP_MAP[acc.componentType];
+    const numComp = TYPE_COUNT[acc.type];
+    const byteOffset = binBase + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    const stride = bv.byteStride || 0;
+    const elemBytes = numComp * compBytes;
+    if (!stride || stride === elemBytes) {
+      return new TypedArr(binBuf, byteOffset, acc.count * numComp);
+    }
+    const out = new TypedArr(acc.count * numComp);
+    const dv = new DataView(binBuf);
+    for (let i = 0; i < acc.count; i++) {
+      const base = byteOffset + i * stride;
+      for (let k = 0; k < numComp; k++) {
+        const p = base + k * compBytes;
+        if (acc.componentType === 5126) out[i*numComp+k] = dv.getFloat32(p, true);
+        else if (acc.componentType === 5123) out[i*numComp+k] = dv.getUint16(p, true);
+        else if (acc.componentType === 5125) out[i*numComp+k] = dv.getUint32(p, true);
+        else if (acc.componentType === 5121) out[i*numComp+k] = dv.getUint8(p);
+        else if (acc.componentType === 5122) out[i*numComp+k] = dv.getInt16(p, true);
+        else out[i*numComp+k] = dv.getInt8(p);
+      }
+    }
+    return out;
+  }
+
+  function toFloat32(arr, normalized, compType) {
+    if (arr instanceof Float32Array) return arr;
+    const out = new Float32Array(arr.length);
+    const scale = normalized ? (compType === 5121 ? 1 / 255 : compType === 5123 ? 1 / 65535 : 1) : 1;
+    for (let i = 0; i < arr.length; i++) out[i] = arr[i] * scale;
+    return out;
+  }
+
+  function findKeyframe(times, t) {
+    const n = times.length;
+    if (n <= 1 || t <= times[0]) return [0, 0, 0];
+    if (t >= times[n - 1]) return [n - 1, n - 1, 0];
+    let lo = 0, hi = n - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (times[mid] <= t) lo = mid; else hi = mid;
+    }
+    const span = times[hi] - times[lo];
+    return [lo, hi, span > 1e-6 ? (t - times[lo]) / span : 0];
+  }
+
+  class StarlightGlbSlotManager {
+    constructor(gl) {
+      this.gl = gl;
+      this.uintExt = gl.getExtension('OES_element_index_uint');
+      this.skinProg = createProgram(gl, GLB_SKIN_VS, GLB_FS);
+      this.staticProg = createProgram(gl, GLB_STATIC_VS, GLB_FS);
+      this.skinLoc = {
+        aPos: gl.getAttribLocation(this.skinProg, 'aPos'),
+        aNorm: gl.getAttribLocation(this.skinProg, 'aNorm'),
+        aUv: gl.getAttribLocation(this.skinProg, 'aUv'),
+        aJoints: gl.getAttribLocation(this.skinProg, 'aJoints'),
+        aWeights: gl.getAttribLocation(this.skinProg, 'aWeights'),
+        uBones: gl.getUniformLocation(this.skinProg, 'uBones[0]'),
+        uModel: gl.getUniformLocation(this.skinProg, 'uModel'),
+        uViewProj: gl.getUniformLocation(this.skinProg, 'uViewProj'),
+        uTex: gl.getUniformLocation(this.skinProg, 'uTex'),
+        uHasTex: gl.getUniformLocation(this.skinProg, 'uHasTex'),
+        uBaseColor: gl.getUniformLocation(this.skinProg, 'uBaseColor'),
+        uLightDir: gl.getUniformLocation(this.skinProg, 'uLightDir')
+      };
+      this.staticLoc = {
+        aPos: gl.getAttribLocation(this.staticProg, 'aPos'),
+        aNorm: gl.getAttribLocation(this.staticProg, 'aNorm'),
+        aUv: gl.getAttribLocation(this.staticProg, 'aUv'),
+        uModel: gl.getUniformLocation(this.staticProg, 'uModel'),
+        uViewProj: gl.getUniformLocation(this.staticProg, 'uViewProj'),
+        uTex: gl.getUniformLocation(this.staticProg, 'uTex'),
+        uHasTex: gl.getUniformLocation(this.staticProg, 'uHasTex'),
+        uBaseColor: gl.getUniformLocation(this.staticProg, 'uBaseColor'),
+        uLightDir: gl.getUniformLocation(this.staticProg, 'uLightDir')
+      };
+      this.whiteTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.whiteTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      this.cache = new Map(); // url -> { status: 'loading'|'ready'|'error', asset, error }
+      this._vp = new Float32Array(16);
+      this._mTmp = new Float32Array(16);
+      this._invRoot = new Float32Array(16);
+      this._boneBuf = new Float32Array(MAX_BONES * 16);
+      this._qA = new Float32Array(4);
+      this._qB = new Float32Array(4);
+      this._qOut = new Float32Array(4);
+    }
+
+    ensureLoaded(url) {
+      if (!url) return null;
+      const entry = this.cache.get(url);
+      if (entry) return entry.status === 'ready' ? entry.asset : null;
+      const rec = { status: 'loading', asset: null, error: null };
+      this.cache.set(url, rec);
+      fetch(url)
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then(buf => this._parseGlb(buf, url))
+        .then(asset => {
+          rec.status = 'ready';
+          rec.asset = asset;
+        })
+        .catch(err => {
+          rec.status = 'error';
+          rec.error = String(err);
+        });
+      return null;
+    }
+
+    getStatus(url) {
+      if (!url) return 'none';
+      const entry = this.cache.get(url);
+      return entry ? entry.status : 'idle';
+    }
+
+    _parseGlb(buf, url) {
+      const gl = this.gl;
+      const dv = new DataView(buf);
+      const magic = dv.getUint32(0, true);
+      const version = dv.getUint32(4, true);
+      if (magic !== 0x46546c67 || version !== 2) throw new Error('Invalid GLB header');
+      const jsonLen = dv.getUint32(12, true);
+      const jsonText = new TextDecoder('utf-8').decode(new Uint8Array(buf, 20, jsonLen));
+      const gltf = JSON.parse(jsonText);
+      const binChunkOffset = 20 + jsonLen;
+      const binBase = binChunkOffset + 8;
+
+      // Upload textures asynchronously
+      const textures = (gltf.textures || []).map(t => {
+        const imgDef = gltf.images && gltf.images[t.source];
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        if (imgDef && imgDef.bufferView != null) {
+          const bv = gltf.bufferViews[imgDef.bufferView];
+          const bytes = new Uint8Array(buf, binBase + (bv.byteOffset || 0), bv.byteLength);
+          const blob = new Blob([bytes], { type: imgDef.mimeType || 'image/png' });
+          const blobUrl = URL.createObjectURL(blob);
+          const im = new Image();
+          im.onload = () => {
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+            URL.revokeObjectURL(blobUrl);
+          };
+          im.onerror = () => URL.revokeObjectURL(blobUrl);
+          im.src = blobUrl;
+        }
+        return tex;
+      });
+
+      const materials = (gltf.materials || []).map(mat => {
+        const pbr = mat.pbrMetallicRoughness || {};
+        const bc = Array.isArray(pbr.baseColorFactor) ? pbr.baseColorFactor : [1, 1, 1, 1];
+        const texIdx = pbr.baseColorTexture ? pbr.baseColorTexture.index : -1;
+        // Convert linear baseColorFactor to display sRGB-ish for untextured Blender materials
+        const color = texIdx >= 0
+          ? [bc[0], bc[1], bc[2], bc[3] ?? 1]
+          : [Math.pow(bc[0], 1 / 2.2), Math.pow(bc[1], 1 / 2.2), Math.pow(bc[2], 1 / 2.2), bc[3] ?? 1];
+        return {
+          color,
+          tex: texIdx >= 0 ? textures[texIdx] : null
+        };
+      });
+
+      const meshes = (gltf.meshes || []).map(meshDef => {
+        const prims = (meshDef.primitives || []).map(prim => {
+          const posRaw = readAccessor(gltf, buf, binBase, prim.attributes.POSITION);
+          const pos = toFloat32(posRaw, false, 5126);
+          const vCount = pos.length / 3;
+          const norm = prim.attributes.NORMAL != null
+            ? toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.NORMAL), false, 5126)
+            : new Float32Array(vCount * 3).fill(0);
+          const uv = prim.attributes.TEXCOORD_0 != null
+            ? toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.TEXCOORD_0), false, 5126)
+            : new Float32Array(vCount * 2);
+
+          const skinned = prim.attributes.JOINTS_0 != null && prim.attributes.WEIGHTS_0 != null;
+          let joints = null, weights = null;
+          if (skinned) {
+            joints = toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.JOINTS_0), false, 5121);
+            const wAcc = gltf.accessors[prim.attributes.WEIGHTS_0];
+            weights = toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.WEIGHTS_0), !!wAcc.normalized, wAcc.componentType);
+          }
+
+          const makeBuf = data => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            return b;
+          };
+
+          let ib = null, indexCount = 0, indexType = gl.UNSIGNED_SHORT;
+          if (prim.indices != null) {
+            const idxRaw = readAccessor(gltf, buf, binBase, prim.indices);
+            let idxArr = idxRaw;
+            if (idxRaw instanceof Uint32Array) {
+              if (this.uintExt) {
+                indexType = gl.UNSIGNED_INT;
+              } else {
+                idxArr = new Uint16Array(idxRaw);
+                indexType = gl.UNSIGNED_SHORT;
+              }
+            } else if (!(idxRaw instanceof Uint16Array)) {
+              idxArr = new Uint16Array(idxRaw);
+              indexType = gl.UNSIGNED_SHORT;
+            }
+            ib = gl.createBuffer();
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxArr, gl.STATIC_DRAW);
+            indexCount = idxArr.length;
+          }
+
+          const posAcc = gltf.accessors[prim.attributes.POSITION];
+          const minY = (posAcc && posAcc.min) ? posAcc.min[1] : 0;
+          const maxY = (posAcc && posAcc.max) ? posAcc.max[1] : 1;
+
+          return {
+            skinned,
+            vCount,
+            posBuf: makeBuf(pos),
+            normBuf: makeBuf(norm),
+            uvBuf: makeBuf(uv),
+            jointsBuf: skinned ? makeBuf(joints) : null,
+            weightsBuf: skinned ? makeBuf(weights) : null,
+            ib,
+            indexCount,
+            indexType,
+            mat: prim.material != null ? materials[prim.material] : { color: [1, 1, 1, 1], tex: null },
+            minY,
+            maxY
+          };
+        });
+        return { name: meshDef.name || '', prims };
+      });
+
+      const nodes = (gltf.nodes || []).map((n, idx) => ({
+        index: idx,
+        name: n.name || '',
+        children: n.children || [],
+        parent: -1,
+        mesh: n.mesh != null ? n.mesh : -1,
+        skin: n.skin != null ? n.skin : -1,
+        baseT: n.translation ? Float32Array.from(n.translation) : new Float32Array([0, 0, 0]),
+        baseR: n.rotation ? Float32Array.from(n.rotation) : new Float32Array([0, 0, 0, 1]),
+        baseS: n.scale ? Float32Array.from(n.scale) : new Float32Array([1, 1, 1]),
+        baseMat: n.matrix ? Float32Array.from(n.matrix) : null,
+        t: new Float32Array(3),
+        r: new Float32Array(4),
+        s: new Float32Array(3),
+        local: new Float32Array(16),
+        world: new Float32Array(16)
+      }));
+      for (const n of nodes) {
+        for (const ch of n.children) nodes[ch].parent = n.index;
+      }
+      const sceneDef = (gltf.scenes && gltf.scenes[gltf.scene || 0]) || { nodes: [] };
+      const roots = sceneDef.nodes || [];
+
+      const skins = (gltf.skins || []).map(s => ({
+        joints: s.joints || [],
+        ibm: s.inverseBindMatrices != null ? toFloat32(readAccessor(gltf, buf, binBase, s.inverseBindMatrices), false, 5126) : null
+      }));
+
+      const animations = (gltf.animations || []).map(a => {
+        let duration = 0;
+        const channels = [];
+        for (const ch of (a.channels || [])) {
+          if (ch.target.node == null) continue;
+          const samp = a.samplers[ch.sampler];
+          const times = toFloat32(readAccessor(gltf, buf, binBase, samp.input), false, 5126);
+          const values = toFloat32(readAccessor(gltf, buf, binBase, samp.output), false, 5126);
+          if (times.length && times[times.length - 1] > duration) duration = times[times.length - 1];
+          channels.push({
+            node: ch.target.node,
+            path: ch.target.path,
+            interp: samp.interpolation || 'LINEAR',
+            times,
+            values
+          });
+        }
+        return { name: a.name || '', duration: Math.max(duration, 0.001), channels };
+      });
+
+      const animByName = {};
+      for (const a of animations) {
+        if (a.name) animByName[a.name] = a;
+      }
+
+      const asset = {
+        url,
+        nodes,
+        roots,
+        meshes,
+        skins,
+        animations,
+        animByName,
+        autoGroundY: 0,
+        height: 1.9
+      };
+
+      // Compute frame-0 world-space minY across all mesh nodes so feet/wheels land cleanly on y = 0
+      this._evaluatePose(asset, 0, 'Idle');
+      let minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.mesh < 0) continue;
+        const mesh = meshes[n.mesh];
+        const ty = n.world[13];
+        const sy = Math.hypot(n.world[4], n.world[5], n.world[6]) || 1;
+        for (const p of mesh.prims) {
+          const lo = ty + p.minY * sy;
+          const hi = ty + p.maxY * sy;
+          if (lo < minY) minY = lo;
+          if (hi > maxY) maxY = hi;
+        }
+      }
+      if (Number.isFinite(minY)) {
+        asset.autoGroundY = -minY;
+        asset.height = Math.max(0.5, maxY - minY);
+      }
+
+      return asset;
+    }
+
+    _applyAnim(asset, anim, timeSec) {
+      const t = anim.duration > 0.001 ? (timeSec % anim.duration) : 0;
+      for (const ch of anim.channels) {
+        const node = asset.nodes[ch.node];
+        if (!node) continue;
+        const [i0, i1, alpha] = findKeyframe(ch.times, t);
+        const vals = ch.values;
+        const isCubic = ch.interp === 'CUBICSPLINE';
+        if (ch.path === 'rotation') {
+          const stride = isCubic ? 12 : 4;
+          const off = isCubic ? 4 : 0;
+          const p0 = i0 * stride + off, p1 = i1 * stride + off;
+          if (ch.interp === 'STEP' || i0 === i1) {
+            node.r[0] = vals[p0]; node.r[1] = vals[p0+1]; node.r[2] = vals[p0+2]; node.r[3] = vals[p0+3];
+          } else {
+            this._qA[0]=vals[p0]; this._qA[1]=vals[p0+1]; this._qA[2]=vals[p0+2]; this._qA[3]=vals[p0+3];
+            this._qB[0]=vals[p1]; this._qB[1]=vals[p1+1]; this._qB[2]=vals[p1+2]; this._qB[3]=vals[p1+3];
+            quatSlerp(node.r, this._qA, this._qB, alpha);
+          }
+        } else if (ch.path === 'translation' || ch.path === 'scale') {
+          const dst = ch.path === 'translation' ? node.t : node.s;
+          const stride = isCubic ? 9 : 3;
+          const off = isCubic ? 3 : 0;
+          const p0 = i0 * stride + off, p1 = i1 * stride + off;
+          if (ch.interp === 'STEP' || i0 === i1) {
+            dst[0] = vals[p0]; dst[1] = vals[p0+1]; dst[2] = vals[p0+2];
+          } else {
+            dst[0] = vals[p0] + (vals[p1] - vals[p0]) * alpha;
+            dst[1] = vals[p0+1] + (vals[p1+1] - vals[p0+1]) * alpha;
+            dst[2] = vals[p0+2] + (vals[p1+2] - vals[p0+2]) * alpha;
+          }
+        }
+      }
+    }
+
+    _evaluatePose(asset, timeSec, clipName) {
+      for (const n of asset.nodes) {
+        n.t.set(n.baseT);
+        n.r.set(n.baseR);
+        n.s.set(n.baseS);
+      }
+      if (asset.animations.length) {
+        const exact = clipName && asset.animByName[clipName];
+        if (exact) {
+          this._applyAnim(asset, exact, timeSec);
+        } else if (asset.animByName.Idle && clipName === 'Idle') {
+          this._applyAnim(asset, asset.animByName.Idle, timeSec);
+        } else if (asset.animByName.RunCycle && (clipName === 'RunCycle' || clipName === 'Jump' || clipName === 'Land')) {
+          this._applyAnim(asset, asset.animByName.RunCycle, timeSec);
+        } else if (asset.animByName.Idle && asset.animByName.RunCycle) {
+          // Multi-clip character GLB: default to Idle if clip name not explicitly RunCycle
+          this._applyAnim(asset, asset.animByName.Idle, timeSec);
+        } else {
+          // Multi-object vehicle GLB (SCOOTER / BIKE / KART): play all tracks together
+          for (const anim of asset.animations) this._applyAnim(asset, anim, timeSec);
+        }
+      }
+      const updateNode = (idx, parentWorld) => {
+        const n = asset.nodes[idx];
+        if (n.baseMat && !asset.animations.length) {
+          n.local.set(n.baseMat);
+        } else {
+          m4FromTRS(n.local, n.t, n.r, n.s);
+        }
+        if (parentWorld) m4Mul(n.world, parentWorld, n.local);
+        else n.world.set(n.local);
+        for (const ch of n.children) updateNode(ch, n.world);
+      };
+      for (const r of asset.roots) updateNode(r, null);
+    }
+
+    render(url, rootModelArr, projArr, viewArr, timeSec, clipName, autoGround) {
+      const asset = this.ensureLoaded(url);
+      if (!asset) return false;
+      const gl = this.gl;
+      this._evaluatePose(asset, timeSec, clipName);
+
+      // Compute ViewProj = proj * view
+      m4Mul(this._vp, projArr, viewArr);
+
+      // Apply autoGroundY lift in local Y so feet/wheels touch y = 0 cleanly
+      const rootM = new Float32Array(rootModelArr);
+      if (autoGround && Math.abs(asset.autoGroundY) > 1e-4) {
+        const lift = new Float32Array(16);
+        m4Identity(lift);
+        lift[13] = asset.autoGroundY;
+        m4Mul(this._mTmp, rootM, lift);
+        rootM.set(this._mTmp);
+      }
+
+      const drawNodeList = [];
+      for (const n of asset.nodes) {
+        if (n.mesh >= 0) drawNodeList.push(n);
+      }
+
+      for (const n of drawNodeList) {
+        const mesh = asset.meshes[n.mesh];
+        const worldModel = new Float32Array(16);
+        m4Mul(worldModel, rootM, n.world);
+
+        for (const p of mesh.prims) {
+          if (p.skinned && n.skin >= 0) {
+            const skin = asset.skins[n.skin];
+            const jointCount = Math.min(skin.joints.length, MAX_BONES);
+            m4Invert(this._invRoot, n.world);
+            for (let j = 0; j < jointCount; j++) {
+              const jNode = asset.nodes[skin.joints[j]];
+              const jm = new Float32Array(16);
+              if (skin.ibm) {
+                const ibm = skin.ibm.subarray(j * 16, (j + 1) * 16);
+                m4Mul(jm, jNode.world, ibm);
+              } else {
+                jm.set(jNode.world);
+              }
+              const boneFinal = new Float32Array(16);
+              m4Mul(boneFinal, this._invRoot, jm);
+              this._boneBuf.set(boneFinal, j * 16);
+            }
+            const L = this.skinLoc;
+            gl.useProgram(this.skinProg);
+            gl.uniformMatrix4fv(L.uBones, false, this._boneBuf);
+            gl.uniformMatrix4fv(L.uModel, false, worldModel);
+            gl.uniformMatrix4fv(L.uViewProj, false, this._vp);
+            gl.uniform3f(L.uLightDir, -0.35, 0.88, 0.45);
+            gl.uniform4fv(L.uBaseColor, p.mat.color);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, p.mat.tex || this.whiteTex);
+            gl.uniform1i(L.uTex, 0);
+            gl.uniform1f(L.uHasTex, p.mat.tex ? 1.0 : 0.0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.posBuf);
+            gl.enableVertexAttribArray(L.aPos);
+            gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.normBuf);
+            gl.enableVertexAttribArray(L.aNorm);
+            gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.uvBuf);
+            gl.enableVertexAttribArray(L.aUv);
+            gl.vertexAttribPointer(L.aUv, 2, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.jointsBuf);
+            gl.enableVertexAttribArray(L.aJoints);
+            gl.vertexAttribPointer(L.aJoints, 4, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.weightsBuf);
+            gl.enableVertexAttribArray(L.aWeights);
+            gl.vertexAttribPointer(L.aWeights, 4, gl.FLOAT, false, 0, 0);
+
+            if (p.ib) {
+              gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib);
+              gl.drawElements(gl.TRIANGLES, p.indexCount, p.indexType, 0);
+            } else {
+              gl.drawArrays(gl.TRIANGLES, 0, p.vCount);
+            }
+            for (const loc of [L.aPos, L.aNorm, L.aUv, L.aJoints, L.aWeights]) {
+              if (loc >= 0) gl.disableVertexAttribArray(loc);
+            }
+          } else {
+            const L = this.staticLoc;
+            gl.useProgram(this.staticProg);
+            gl.uniformMatrix4fv(L.uModel, false, worldModel);
+            gl.uniformMatrix4fv(L.uViewProj, false, this._vp);
+            gl.uniform3f(L.uLightDir, -0.35, 0.88, 0.45);
+            gl.uniform4fv(L.uBaseColor, p.mat.color);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, p.mat.tex || this.whiteTex);
+            gl.uniform1i(L.uTex, 0);
+            gl.uniform1f(L.uHasTex, p.mat.tex ? 1.0 : 0.0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.posBuf);
+            gl.enableVertexAttribArray(L.aPos);
+            gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.normBuf);
+            gl.enableVertexAttribArray(L.aNorm);
+            gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, p.uvBuf);
+            gl.enableVertexAttribArray(L.aUv);
+            gl.vertexAttribPointer(L.aUv, 2, gl.FLOAT, false, 0, 0);
+
+            if (p.ib) {
+              gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib);
+              gl.drawElements(gl.TRIANGLES, p.indexCount, p.indexType, 0);
+            } else {
+              gl.drawArrays(gl.TRIANGLES, 0, p.vCount);
+            }
+            for (const loc of [L.aPos, L.aNorm, L.aUv]) {
+              if (loc >= 0) gl.disableVertexAttribArray(loc);
+            }
+          }
+        }
+      }
+      return true;
+    }
+  }
+
+  window.StarlightGlbSlotManager = StarlightGlbSlotManager;
+})();

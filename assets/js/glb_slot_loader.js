@@ -263,7 +263,24 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      this.cache = new Map(); // url -> { status: 'loading'|'ready'|'error', asset, error }
+
+      // Single-active-slot architecture with strict request token + AbortController + full WebGL dispose
+      this.requestSeq = 0;
+      this.activeRequestId = 0;
+      this.activeUrl = null;
+      this.activeMeta = null; // { charIdx, vehicleId }
+      this.activeAsset = null;
+      this.activeStatus = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
+      this.activeError = null;
+      this._abortCtrl = null;
+      this.onStateChange = null;
+      this.stats = {
+        disposedCount: 0,
+        staleDroppedCount: 0,
+        abortedCount: 0,
+        loadCount: 0
+      };
+
       this._vp = new Float32Array(16);
       this._mTmp = new Float32Array(16);
       this._invRoot = new Float32Array(16);
@@ -273,36 +290,192 @@
       this._qOut = new Float32Array(4);
     }
 
-    ensureLoaded(url) {
-      if (!url) return null;
-      const entry = this.cache.get(url);
-      if (entry) return entry.status === 'ready' ? entry.asset : null;
-      const rec = { status: 'loading', asset: null, error: null };
-      this.cache.set(url, rec);
-      fetch(url)
+    _notify() {
+      if (typeof this.onStateChange === 'function') {
+        try {
+          this.onStateChange(this.getSnapshot());
+        } catch (_) {}
+      }
+    }
+
+    _disposeAsset(asset) {
+      if (!asset || asset.disposed) return;
+      asset.disposed = true;
+      const gl = this.gl;
+      if (Array.isArray(asset._pendingBlobUrls)) {
+        for (const bu of asset._pendingBlobUrls) {
+          try { URL.revokeObjectURL(bu); } catch (_) {}
+        }
+        asset._pendingBlobUrls.length = 0;
+      }
+      if (Array.isArray(asset._pendingImages)) {
+        for (const im of asset._pendingImages) {
+          im.onload = null;
+          im.onerror = null;
+        }
+        asset._pendingImages.length = 0;
+      }
+      if (Array.isArray(asset.meshes)) {
+        for (const m of asset.meshes) {
+          for (const p of (m.prims || [])) {
+            if (p.posBuf) { gl.deleteBuffer(p.posBuf); p.posBuf = null; }
+            if (p.normBuf) { gl.deleteBuffer(p.normBuf); p.normBuf = null; }
+            if (p.uvBuf) { gl.deleteBuffer(p.uvBuf); p.uvBuf = null; }
+            if (p.jointsBuf) { gl.deleteBuffer(p.jointsBuf); p.jointsBuf = null; }
+            if (p.weightsBuf) { gl.deleteBuffer(p.weightsBuf); p.weightsBuf = null; }
+            if (p.ib) { gl.deleteBuffer(p.ib); p.ib = null; }
+            p.mat = null;
+          }
+          m.prims = [];
+        }
+        asset.meshes.length = 0;
+      }
+      if (Array.isArray(asset.textures)) {
+        for (const tex of asset.textures) {
+          if (tex && tex !== this.whiteTex) gl.deleteTexture(tex);
+        }
+        asset.textures.length = 0;
+      }
+      if (Array.isArray(asset.animations)) asset.animations.length = 0;
+      if (asset.animByName) asset.animByName = {};
+      if (Array.isArray(asset.nodes)) asset.nodes.length = 0;
+      if (Array.isArray(asset.skins)) asset.skins.length = 0;
+      if (Array.isArray(asset.roots)) asset.roots.length = 0;
+      this._boneBuf.fill(0);
+      this.stats.disposedCount++;
+    }
+
+    disposeActive() {
+      if (this._abortCtrl) {
+        try { this._abortCtrl.abort(); } catch (_) {}
+        this._abortCtrl = null;
+        this.stats.abortedCount++;
+      }
+      if (this.activeAsset) {
+        this._disposeAsset(this.activeAsset);
+        this.activeAsset = null;
+      }
+      this.activeUrl = null;
+      this.activeMeta = null;
+      this.activeStatus = 'idle';
+      this.activeError = null;
+    }
+
+    activateSlot(url, meta = null) {
+      if (!url) {
+        this.disposeActive();
+        this._notify();
+        return null;
+      }
+      const sameUrl = this.activeUrl === url;
+      const sameChar = !meta || !this.activeMeta || meta.charIdx === this.activeMeta.charIdx;
+      const sameVeh = !meta || !this.activeMeta || meta.vehicleId === this.activeMeta.vehicleId;
+      if (sameUrl && sameChar && sameVeh && (this.activeStatus === 'ready' || this.activeStatus === 'loading')) {
+        return this.activeStatus === 'ready' ? this.activeAsset : null;
+      }
+
+      // 1. Increment request token (race-condition guard) and abort/dispose previous slot immediately
+      const reqId = ++this.requestSeq;
+      this.disposeActive();
+
+      this.activeRequestId = reqId;
+      this.activeUrl = url;
+      this.activeMeta = meta ? { ...meta } : null;
+      this.activeStatus = 'loading';
+      this.activeError = null;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this._abortCtrl = ctrl;
+      this._notify();
+
+      fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
         .then(r => {
+          if (reqId !== this.requestSeq) {
+            this.stats.staleDroppedCount++;
+            return null;
+          }
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.arrayBuffer();
         })
-        .then(buf => this._parseGlb(buf, url))
+        .then(buf => {
+          if (!buf) return null;
+          if (reqId !== this.requestSeq) {
+            this.stats.staleDroppedCount++;
+            return null;
+          }
+          return this._parseGlb(buf, url, reqId);
+        })
         .then(asset => {
-          rec.status = 'ready';
-          rec.asset = asset;
+          if (!asset) return;
+          // Final race-condition guard: if a newer switch occurred while parsing, dispose & discard immediately
+          if (reqId !== this.requestSeq) {
+            this._disposeAsset(asset);
+            this.stats.staleDroppedCount++;
+            return;
+          }
+          if (this._abortCtrl === ctrl) this._abortCtrl = null;
+          this.activeAsset = asset;
+          this.activeStatus = 'ready';
+          this.activeError = null;
+          this.stats.loadCount++;
+          this._notify();
         })
         .catch(err => {
-          rec.status = 'error';
-          rec.error = String(err);
+          if (err && err.name === 'AbortError') return;
+          if (reqId !== this.requestSeq) {
+            this.stats.staleDroppedCount++;
+            return;
+          }
+          if (this._abortCtrl === ctrl) this._abortCtrl = null;
+          this.activeAsset = null;
+          this.activeStatus = 'error';
+          this.activeError = String(err);
+          this._notify();
         });
+
       return null;
+    }
+
+    ensureLoaded(url, meta = null) {
+      return this.activateSlot(url, meta);
     }
 
     getStatus(url) {
       if (!url) return 'none';
-      const entry = this.cache.get(url);
-      return entry ? entry.status : 'idle';
+      if (this.activeUrl !== url) return 'idle';
+      return this.activeStatus;
     }
 
-    _parseGlb(buf, url) {
+    getSnapshot() {
+      let activeGpuBuffers = 0;
+      let activeTextures = 0;
+      if (this.activeAsset && !this.activeAsset.disposed) {
+        for (const m of (this.activeAsset.meshes || [])) {
+          for (const p of (m.prims || [])) {
+            if (p.posBuf) activeGpuBuffers++;
+            if (p.normBuf) activeGpuBuffers++;
+            if (p.uvBuf) activeGpuBuffers++;
+            if (p.jointsBuf) activeGpuBuffers++;
+            if (p.weightsBuf) activeGpuBuffers++;
+            if (p.ib) activeGpuBuffers++;
+          }
+        }
+        activeTextures = (this.activeAsset.textures || []).length;
+      }
+      return {
+        requestId: this.activeRequestId,
+        requestSeq: this.requestSeq,
+        activeUrl: this.activeUrl,
+        activeMeta: this.activeMeta ? { ...this.activeMeta } : null,
+        status: this.activeStatus,
+        error: this.activeError,
+        hasAsset: !!(this.activeAsset && !this.activeAsset.disposed),
+        activeGpuBuffers,
+        activeTextures,
+        stats: { ...this.stats }
+      };
+    }
+
+    _parseGlb(buf, url, reqId) {
       const gl = this.gl;
       const dv = new DataView(buf);
       const magic = dv.getUint32(0, true);
@@ -314,7 +487,11 @@
       const binChunkOffset = 20 + jsonLen;
       const binBase = binChunkOffset + 8;
 
-      // Upload textures asynchronously
+      const pendingBlobUrls = [];
+      const pendingImages = [];
+      const assetRef = { disposed: false };
+
+      // Upload textures asynchronously with strict disposal & requestSeq guard
       const textures = (gltf.textures || []).map(t => {
         const imgDef = gltf.images && gltf.images[t.source];
         const tex = gl.createTexture();
@@ -329,12 +506,15 @@
           const bytes = new Uint8Array(buf, binBase + (bv.byteOffset || 0), bv.byteLength);
           const blob = new Blob([bytes], { type: imgDef.mimeType || 'image/png' });
           const blobUrl = URL.createObjectURL(blob);
+          pendingBlobUrls.push(blobUrl);
           const im = new Image();
+          pendingImages.push(im);
           im.onload = () => {
+            URL.revokeObjectURL(blobUrl);
+            if (assetRef.disposed || reqId !== this.requestSeq) return;
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-            URL.revokeObjectURL(blobUrl);
           };
           im.onerror = () => URL.revokeObjectURL(blobUrl);
           im.src = blobUrl;
@@ -480,17 +660,20 @@
         if (a.name) animByName[a.name] = a;
       }
 
-      const asset = {
+      const asset = Object.assign(assetRef, {
         url,
         nodes,
         roots,
         meshes,
         skins,
+        textures,
         animations,
         animByName,
         autoGroundY: 0,
-        height: 1.9
-      };
+        height: 1.9,
+        _pendingBlobUrls: pendingBlobUrls,
+        _pendingImages: pendingImages
+      });
 
       // Compute frame-0 world-space minY across all mesh nodes so feet/wheels land cleanly on y = 0
       const uUp = (url || '').toUpperCase();
@@ -568,10 +751,10 @@
           // Play all vehicle part tracks + matching rider track (skipping unrelated exported NLA/scene actions)
           const riderMatch =
             clipName === 'KickboardRide'
-              ? (asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW.001'] || asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW'] || asset.animByName['PORONG_SCOOTER_RIDE_FIT5'])
+              ? (asset.animByName['BLACK_SCOOTER_RIDE'] || asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW.001'] || asset.animByName['LUMI_SCOOTER_RIDE_PREVIEW'] || asset.animByName['PORONG_SCOOTER_RIDE_FIT5'])
               : clipName === 'BicycleRide'
-              ? (asset.animByName['LUMI_BIKE_RIDE_PREVIEW.001'] || asset.animByName['LUMI_BIKE_RIDE_PREVIEW'] || asset.animByName['PORONG_BIKE_PREVIEW.001'])
-              : (asset.animByName['LUMI_CONTACT_KART.001'] || asset.animByName['LUMI_CONTACT_KART'] || asset.animByName['LUMI_KART_RIDE_PREVIEW']);
+              ? (asset.animByName['BLACK_BIKE_RIDE'] || asset.animByName['LUMI_BIKE_RIDE_PREVIEW.001'] || asset.animByName['LUMI_BIKE_RIDE_PREVIEW'] || asset.animByName['PORONG_BIKE_PREVIEW.001'])
+              : (asset.animByName['BLACK_KART_RIDE'] || asset.animByName['LUMI_CONTACT_KART.001'] || asset.animByName['LUMI_CONTACT_KART'] || asset.animByName['LUMI_KART_RIDE_PREVIEW']);
           for (const anim of asset.animations) {
             if (/^(FIT5|BIKE_PREVIEW|FINAL M26|FINAL DRIVE M26)/.test(anim.name)) {
               this._applyAnim(asset, anim, timeSec);
@@ -617,9 +800,11 @@
       for (const r of asset.roots) updateNode(r, null);
     }
 
-    render(url, rootModelArr, projArr, viewArr, timeSec, clipName, autoGround) {
-      const asset = this.ensureLoaded(url);
-      if (!asset) return false;
+    render(url, rootModelArr, projArr, viewArr, timeSec, clipName, autoGround, meta = null) {
+      const asset = this.activateSlot(url, meta);
+      if (!asset || asset.disposed) return false;
+      if (this.activeStatus !== 'ready' || this.activeUrl !== url) return false;
+      if (meta && this.activeMeta && this.activeMeta.charIdx !== meta.charIdx) return false;
       const gl = this.gl;
       this._evaluatePose(asset, timeSec, clipName);
 

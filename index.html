@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="STARLIGHT RACING INFINITE TOWER MASTER 29-05 PWA">
-<title>STARLIGHT RACING · 별빛 무한의 탑 (MASTER 29-05)</title>
+<meta name="description" content="STARLIGHT RACING INFINITE TOWER MASTER 29-06 PWA">
+<title>STARLIGHT RACING · 별빛 무한의 탑 (MASTER 29-06)</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
@@ -250,6 +250,8 @@ canvas{width:100%;height:100%;display:block}
 .btn.ghost{background:#ffffff1c;color:#e6dcff;border:1px solid #ffffff44;box-shadow:none}
 .btn.ghost:hover{background:#ffffff2e}
 body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,body.lobby-mode #shopOpen{display:none!important}
+#glbLoadingPill{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:#162044e8;border:2px solid #ffe8a2cc;color:#ffeeb8;font-size:13px;font-weight:900;box-shadow:0 8px 24px #09062299;pointer-events:none;white-space:nowrap}
+#glbLoadingPill.error{border-color:#ff8fa8;color:#ffd8e2}
 
 </style>
 </head>
@@ -274,6 +276,7 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
   </div>
   <div class="progress"><div class="bar" id="bar"></div></div>
   <div class="toast" id="toast"></div>
+  <div id="glbLoadingPill" class="hidden" aria-live="polite"></div>
   <div id="powerStatus"></div>
   <div id="countdown" class="hidden"></div>
   <div class="controls">
@@ -287,7 +290,6 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
     <button class="dockBtn" id="dockTower" type="button"><b>🏰</b><span>무한의 탑</span></button>
     <button class="dockBtn" id="dockShop" type="button"><b>🎀</b><span>꾸미기 상점</span></button>
     <button class="dockBtn" id="dockMap" type="button"><b>🗺️</b><span>탑 지도</span></button>
-    <button class="dockBtn" id="dockModel" type="button"><b>✨</b><span>블렌더 3D</span></button>
     <button class="dockBtn" id="dockNew" type="button"><b>🔄</b><span>새 게임</span></button>
   </nav>
   <div class="lobbyLaunchBar" id="lobbyLaunchBar">
@@ -446,10 +448,9 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
   </div>
 </section>
 
-<script src="./config/config.fallback.js"></script>
-<script src="./assets/data/characters_rig.js"></script>
-<script src="./assets/data/scenery_pack.js"></script>
-<script src="./assets/js/glb_slot_loader.js"></script>
+<script src="./config/config.fallback.js?v=m29_06_glbonly"></script>
+<script src="./assets/data/scenery_pack.js?v=m29_06_glbonly"></script>
+<script src="./assets/js/glb_slot_loader.js?v=m29_06_glbonly"></script>
 <script>
 (()=>{'use strict';
 let persistentSave=true;
@@ -528,7 +529,7 @@ function part(mesh,x,y,z,sx,sy,sz,col,ry=0,rx=0){
   draw(m,mesh,col);
 }
 
-const ASSETS = window.STARLIGHT_ASSETS || [[], {}];
+const CACHE_BUSTER_FALLBACK = 'm29_06_glbonly';
 let GAME_CFG = window.STARLIGHT_DEFAULT_CONFIG || {};
 let SHOP_CFG = window.STARLIGHT_DEFAULT_SHOP || { items: [] };
 let onGameConfigLoaded = null;
@@ -536,8 +537,8 @@ let onShopCatalogLoaded = null;
 (async () => {
   try {
     const [r1, r2] = await Promise.all([
-      fetch('./config/game.config.json'),
-      fetch('./config/shop.config.json')
+      fetch('./config/game.config.json?v=' + CACHE_BUSTER_FALLBACK, { cache: 'no-cache' }),
+      fetch('./config/shop.config.json?v=' + CACHE_BUSTER_FALLBACK, { cache: 'no-cache' })
     ]);
     if (r1.ok) {
       GAME_CFG = await r1.json();
@@ -653,29 +654,18 @@ function getFloorState(f, charIdx) {
 
 
 const decode=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
-const rigVS=`attribute vec3 p,n;attribute vec4 joints,weights;uniform mat4 bones[22],mvp,model;varying vec3 N,W;void main(){mat4 skin=weights.x*bones[int(joints.x)]+weights.y*bones[int(joints.y)]+weights.z*bones[int(joints.z)]+weights.w*bones[int(joints.w)];vec4 v=skin*vec4(p,1.);W=(model*v).xyz;N=mat3(model)*mat3(skin)*n;gl_Position=mvp*v;}`;
-const rp=gl.createProgram();
-gl.attachShader(rp,shader(gl.VERTEX_SHADER,rigVS));
-gl.attachShader(rp,shader(gl.FRAGMENT_SHADER,fs));
-gl.linkProgram(rp);
-const ra=['p','n','joints','weights'].map(k=>gl.getAttribLocation(rp,k));
-const ru=Object.fromEntries(['bones[0]','mvp','model','color','lightDir'].map(k=>[k,gl.getUniformLocation(rp,k)]));
-const rigMeshes=ASSETS[0].map(([kind,color,v,i])=>{
-  const vb=gl.createBuffer(),ib=gl.createBuffer(),idx=decode(i,Uint16Array);
-  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,decode(v,Float32Array),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
-  return {kind,color,vb,ib,count:idx.length};
-});
-const clips=ASSETS[1];
-for(const c of Object.values(clips))for(const v of Object.values(c))v[2]=decode(v[2],Float32Array);
-const identityBones=new Float32Array(352);for(let i=0;i<22;i++)identityBones.set(I(),i*16);
+// GLB-only character renderer: legacy procedural/builtin 3D meshes & rig fallback completely removed.
 const glbSlots=window.StarlightGlbSlotManager?new window.StarlightGlbSlotManager(gl):null;
-let modelModePref=storage.getItem('star_final_model_mode')||'auto'; // 'auto' | 'glb' | 'builtin'
 let lastRenderUsedGlb=false;
-function isExternalGlbEnabled(){
-  if(modelModePref==='builtin')return false;
-  if(modelModePref==='glb')return true;
-  return !!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.useExternalGlb);
+function isExternalGlbEnabled(){return true;}
+function getModelCacheBuster(){
+  return (GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.cacheBuster)||CACHE_BUSTER_FALLBACK;
+}
+function withModelCacheBuster(rawUrl){
+  if(!rawUrl)return null;
+  const v=getModelCacheBuster();
+  if(!v)return rawUrl;
+  return rawUrl+(rawUrl.includes('?')?'&':'?')+'v='+encodeURIComponent(v);
 }
 function getExternalGlbUrl(charIdx,vehicleId){
   const m=GAME_CFG&&GAME_CFG.models;
@@ -683,15 +673,46 @@ function getExternalGlbUrl(charIdx,vehicleId){
   const key=getCharKey(charIdx);
   const entry=m[key];
   if(!entry)return null;
-  if(typeof entry==='string')return entry;
-  return entry[vehicleId]||entry.runner||null;
+  const raw=(typeof entry==='string')?entry:(entry[vehicleId]||entry.runner||null);
+  return withModelCacheBuster(raw);
 }
-function syncModelToggleUi(){
-  const btn=$('dockModel');
-  if(!btn)return;
-  const on=isExternalGlbEnabled();
-  btn.innerHTML=on?'<b>✨</b><span>블렌더 3D</span>':'<b>🧩</b><span>기본 3D</span>';
-  btn.title=on?'현재: Blender GLB 3D 모델 (클릭 시 기본 3D로 전환)':'현재: 기본 내장 3D 모델 (클릭 시 Blender GLB로 전환)';
+function updateGlbLoadingUi(snap){
+  const pill=$('glbLoadingPill');
+  if(!pill)return;
+  const st=snap?snap.status:'idle';
+  const charIdx=snap&&snap.activeMeta?snap.activeMeta.charIdx:currentDisplayChar();
+  const cMeta=(typeof CHAR_META!=='undefined'&&CHAR_META[charIdx])||{emoji:'✨',name:'캐릭터',role:''};
+  if(st==='loading'){
+    pill.classList.remove('hidden','error');
+    pill.textContent=`✨ ${cMeta.emoji} ${cMeta.name} 3D 모델 불러오는 중...`;
+  }else if(st==='error'){
+    pill.classList.remove('hidden');
+    pill.classList.add('error');
+    pill.textContent=`⚠️ ${cMeta.name} 3D 모델을 불러오지 못했어요`;
+  }else{
+    pill.classList.add('hidden');
+    pill.classList.remove('error');
+  }
+}
+function syncActiveGlbSlot(){
+  if(!glbSlots)return null;
+  const charIdx=currentDisplayChar();
+  const fs=getFloorState(floor,charIdx);
+  const url=getExternalGlbUrl(charIdx,fs.mount.id);
+  lastRenderUsedGlb=false;
+  lastClip='';
+  clipStart=idleAnimClock||0;
+  glbSlots.activateSlot(url,{charIdx,vehicleId:fs.mount.id});
+  updateGlbLoadingUi(glbSlots.getSnapshot());
+  return url;
+}
+if(glbSlots){
+  glbSlots.onStateChange=(snap)=>{
+    updateGlbLoadingUi(snap);
+    if(snap.status==='ready'&&state==='intro'){
+      world(idleAnimClock||0);
+    }
+  };
 }
 
 let lastClip='',clipStart=0,landEnd=0,wasJump=false,endClip='',selectPoseUntil=0;
@@ -720,61 +741,33 @@ function composeMountMatrix(x,baseY,z,yaw,offset,s,extraYaw=0){
 function rigDraw(x,t,sn,mountSpec){
   const charIdx=currentDisplayChar();
   const mount=mountSpec||getVehicleMountById(SEASON_VEHICLE_IDS[((sn%4)+4)%4],charIdx);
-  let k=charIdx===1?'L':'P',name=mount.lobbyClip||'Idle';
+  let name=mount.lobbyClip||'Idle';
   if(state==='intro'){
-    name=(sn===0&&t<selectPoseUntil&&clips.SelectPose)?'SelectPose':(mount.lobbyClip||'Idle');
-  }else if(state==='countdown') name=(sn===0&&clips.Ready)?'Ready':(mount.lobbyClip||'Idle');
-  else if(state==='between') name=(endClip&&clips[endClip])?endClip:(mount.lobbyClip||'Idle');
+    name=(sn===0&&t<selectPoseUntil)?'SelectPose':(mount.lobbyClip||'Idle');
+  }else if(state==='countdown') name=(sn===0)?'Ready':(mount.lobbyClip||'Idle');
+  else if(state==='between') name=endClip||(mount.lobbyClip||'Idle');
   else if(state==='run'){
     name=(jumpT&&sn===0)?'Jump':(sn===0&&t<landEnd?'Land':(mount.rideClip||'RunCycle'));
     if(wasJump&&!jumpT){landEnd=t+.25;if(sn===0)name='Land';}
   }
   wasJump=!!jumpT;
   if(name!==lastClip){lastClip=name;clipStart=t;}
-  let clipGroup=clips[name]||clips.Idle;
-  let [dur,count,frames]=clipGroup[k]||clipGroup.P||clips.Idle.P;
-  let ct=Math.max(0,t-clipStart);
-  let oneShot=['Jump','Land','Fail'].includes(name);
-  let f=Math.min(count-1,Math.floor((oneShot?Math.min(ct,dur):ct%dur)/Math.max(dur,.001)*(count-1)));
-  const bone=frames.subarray(f*352,(f+1)*352);
   const yaw=currentCharYaw(t,mount);
   const baseY=drawYOffset+(mount.groundY||0);
-  const extUrl=isExternalGlbEnabled()?getExternalGlbUrl(charIdx,mount.id):null;
+  const extUrl=getExternalGlbUrl(charIdx,mount.id);
   if(glbSlots&&extUrl){
     const extScale=(mount.characterScale||1)*((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
     const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,(mount.facingYaw&&mount.facingYaw.modelYawOffset)||0);
     const autoGround=!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.autoGround===false);
     const glbClip=sn===0?name:(mount.rideClip||name);
-    if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround)){
+    if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround,{charIdx,vehicleId:mount.id})){
       lastRenderUsedGlb=true;
       gl.useProgram(prog);
       return;
     }
   }
+  // Never draw procedural/builtin 3D fallback while GLB is loading or unavailable.
   lastRenderUsedGlb=false;
-  const charModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,mount.characterScale,(mount.facingYaw&&mount.facingYaw.modelYawOffset)||0);
-  const vehModel=composeMountMatrix(x,baseY,.5,yaw,mount.vehicleOffset,mount.vehicleScale,0);
-  const charMvp=mul(proj,mul(view,charModel));
-  const vehMvp=mul(proj,mul(view,vehModel));
-  const vehKind=mount.meshKind||'XX';
-  gl.useProgram(rp);
-  gl.uniform3f(ru.lightDir,-.4,.9,.35);
-  for(const m of rigMeshes){
-    const isChar=(m.kind===k);
-    if(!isChar&&m.kind!==vehKind)continue;
-    matModel.set(isChar?charModel:vehModel);
-    matMvp.set(isChar?charMvp:vehMvp);
-    gl.uniformMatrix4fv(ru.model,false,matModel);
-    gl.uniformMatrix4fv(ru.mvp,false,matMvp);
-    gl.uniformMatrix4fv(ru['bones[0]'],false,isChar?bone:identityBones);
-    const colVec=(isChar&&charIdx===2)?[m.color[0]*0.32,m.color[1]*0.32,m.color[2]*0.38]:m.color;
-    gl.uniform3f(ru.color,...colVec.map(v=>Math.pow(v,1/2.2)));
-    gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);
-    for(let i=0;i<4;i++){gl.enableVertexAttribArray(ra[i]);gl.vertexAttribPointer(ra[i],i<2?3:4,gl.FLOAT,false,56,[0,12,24,40][i]);}
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
-    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
-  }
-  for(const a of ra)gl.disableVertexAttribArray(a);
   gl.useProgram(prog);
 }
 
@@ -1020,28 +1013,7 @@ function world(t){
   let sn=snWorld;
   if(visible){
     rigDraw(px,t,sn,mount);
-    const dispChar=currentDisplayChar();
-    const yaw=currentCharYaw(t,mount),cy=Math.cos(yaw),sy=Math.sin(yaw);
-    const co=mount.characterOffset||{x:0,y:0,z:0};
-    const cs=mount.characterScale||1;
-    const baseY=(mount.groundY||0)+(co.y||0);
-    const bodyPart=(m,lx,ly,lz,sx,syz,sz,col,lry=0,lrx=0)=>{
-      const rx=lx*cs+(co.x||0),rz=lz*cs+(co.z||0);
-      part(m,px+rx*cy+rz*sy,baseY+ly*cs,.5-rx*sy+rz*cy,sx*cs,syz*cs,sz*cs,col,yaw+lry,lrx);
-    };
-    if(sn===0&&!lastRenderUsedGlb){
-      let hair=dispChar===2?[.08,.07,.09]:(dispChar===1?[.40,.19,.29]:[.30,.20,.38]);
-      let accent=dispChar===2?[.96,.96,.98]:(dispChar===1?[1,.48,.69]:[.33,.88,.78]);
-      for(let side of [-1,1]){
-        bodyPart(SP,side*.37,1.45,-.22,.19,.35,.20,hair,0,side*.15);
-        bodyPart(SP,side*.39,1.25,-.25,.14,.16,.15,hair);
-        bodyPart(SP,side*.39,1.39,-.30,.13,.08,.13,accent);
-      }
-      bodyPart(SP,0,.98,-.33,.30,.30,.16,accent);
-      bodyPart(STAR,0,1.01,-.50,.15,.15,.08,[1,.87,.39]);
-      bodyPart(STAR,0,1.98,-.28,.20,.20,.12,[1,.84,.30],0);
-    }
-    if(sn===0&&state==='run'){
+    if(sn===0&&state==='run'&&lastRenderUsedGlb){
       for(let j=0;j<3;j++){let a=(t*3+j/3)%1;part(SP,px+Math.sin(j*2+t)*.22,.06+a*.13,.8+a*.9,.08*(1-a)+.02,.045,.08,[1,.88,.66]);}
     }
   }
@@ -1137,6 +1109,7 @@ function begin(){
   playerX=joySteer=keySteer=jumpT=jumpBuf=shield=boost=hitLock=0;
   $('message').classList.add('hidden');
   $('pause').classList.add('hidden');
+  syncActiveGlbSlot();
   startCountdown();
   hud();
   last=performance.now();
@@ -1300,28 +1273,34 @@ function loop(now){
 const BLACK_PORTRAIT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 190">' +
   '<ellipse cx="90" cy="177" rx="49" ry="8" fill="#18284c" opacity=".35"/>' +
-  '<path d="M52 103 Q32 128 45 152 L58 148 L64 118 M128 103 Q148 128 135 152 L122 148 L116 118" fill="#ffe1c7" stroke="#2c2436" stroke-width="3"/>' +
-  '<path d="M58 108 Q90 98 122 108 L138 160 Q90 173 42 160 Z" fill="#1e2030" stroke="#11121c" stroke-width="3"/>' +
-  '<path d="M54 106 Q90 95 126 106 Q128 119 116 121 Q90 112 64 121 Q52 119 54 106 Z" fill="#f7f7fc" stroke="#d0d4e6" stroke-width="2"/>' +
-  '<rect x="64" y="130" width="52" height="7" rx="3" fill="#f7f7fc"/>' +
-  '<ellipse cx="110" cy="134" rx="10" ry="6" fill="#ffffff" stroke="#d0d4e6" stroke-width="1.5"/>' +
-  '<path d="M108 138 L116 161 M103 138 L105 162" stroke="#f7f7fc" stroke-width="5" stroke-linecap="round"/>' +
-  '<rect x="44" y="136" width="18" height="15" rx="3" fill="#161620" stroke="#f2c44c" stroke-width="2"/>' +
-  '<path d="M68 159 v14 h-12 q-4 8 20 6 l4-20 M100 159 l4 20 q24 2 20-6 h-12 v-14" fill="#f7f7fc" stroke="#1a1a24" stroke-width="3"/>' +
-  '<ellipse cx="64" cy="177" rx="9" ry="4" fill="#161620"/><ellipse cx="116" cy="177" rx="9" ry="4" fill="#161620"/>' +
-  '<ellipse cx="90" cy="67" rx="55" ry="50" fill="#1b1720"/>' +
-  '<ellipse cx="42" cy="96" rx="16" ry="27" fill="#1b1720"/><ellipse cx="138" cy="96" rx="16" ry="27" fill="#1b1720"/>' +
-  '<ellipse cx="90" cy="76" rx="41" ry="38" fill="#ffe0c5"/>' +
-  '<path d="M47 64 Q56 26 90 36 Q124 26 133 64 Q108 62 92 48 Q75 63 47 64" fill="#1b1720"/>' +
-  '<ellipse cx="70" cy="76" rx="17" ry="12" fill="#111118" stroke="#2c2c38" stroke-width="2.5"/>' +
-  '<ellipse cx="110" cy="76" rx="17" ry="12" fill="#111118" stroke="#2c2c38" stroke-width="2.5"/>' +
-  '<line x1="87" y1="74" x2="93" y2="74" stroke="#f2c44c" stroke-width="3"/>' +
-  '<line x1="61" y1="71" x2="72" y2="79" stroke="#ffffff" stroke-width="2.5" opacity=".75" stroke-linecap="round"/>' +
-  '<line x1="101" y1="71" x2="112" y2="79" stroke="#ffffff" stroke-width="2.5" opacity=".75" stroke-linecap="round"/>' +
-  '<ellipse cx="59" cy="92" rx="8" ry="4.5" fill="#f496a4" opacity=".8"/><ellipse cx="121" cy="92" rx="8" ry="4.5" fill="#f496a4" opacity=".8"/>' +
-  '<path d="M81 95 q9 11 18 0" fill="none" stroke="#b84a62" stroke-width="3.2" stroke-linecap="round"/>' +
-  '<path d="M72 108 Q90 118 108 108" fill="none" stroke="#d8f4ff" stroke-width="3.5" stroke-dasharray="3 3"/>' +
-  '<circle cx="90" cy="116" r="4" fill="#e6faff" stroke="#9ad8ff" stroke-width="1"/>' +
+  '<path d="M52 103 Q34 128 45 148 L57 145 L64 118 M128 103 Q148 122 146 98 L136 96 L122 122" fill="#f7be9e" stroke="#3c261d" stroke-width="2.5"/>' +
+  '<path d="M142 98 L145 78 M147 98 L158 82" stroke="#f7be9e" stroke-width="6" stroke-linecap="round"/>' +
+  '<circle cx="155" cy="91" r="4.5" fill="#e8f7ff" stroke="#b8d0e8" stroke-width="1.5"/>' +
+  '<path d="M58 108 Q90 98 122 108 L138 162 Q108 156 96 146 Q74 168 42 162 Z" fill="#181922" stroke="#0d0e14" stroke-width="2.5"/>' +
+  '<path d="M50 105 Q90 94 130 105 Q132 118 118 120 Q92 110 62 120 Q48 118 50 105 Z" fill="#f6f4ef" stroke="#d9d5cc" stroke-width="1.8"/>' +
+  '<path d="M56 108 L118 134 L112 142 L52 117 Z" fill="#f6f4ef" stroke="#d9d5cc" stroke-width="1.4"/>' +
+  '<rect x="64" y="130" width="52" height="5.5" rx="2.5" fill="#101118"/>' +
+  '<ellipse cx="114" cy="134" rx="8" ry="5.5" fill="#f6f4ef" stroke="#d9d5cc" stroke-width="1.4"/>' +
+  '<path d="M114 138 L124 162 M109 138 L113 163" stroke="#f6f4ef" stroke-width="6" stroke-linecap="round"/>' +
+  '<path d="M55 107 L49 134 M61 108 L59 134" stroke="#ecc056" stroke-width="2" stroke-dasharray="3 2"/>' +
+  '<rect x="42" y="132" width="22" height="18" rx="4" fill="#1b191c" stroke="#363238" stroke-width="1.5"/>' +
+  '<rect x="50" y="139" width="6" height="5" rx="1" fill="#ecc056"/>' +
+  '<rect x="37" y="135" width="9" height="4" rx="2" fill="#141418"/><circle cx="41" cy="137" r="3.5" fill="#f9f5e6" stroke="#ecc056" stroke-width="1.6"/>' +
+  '<path d="M68 159 v14 h-12 q-4 8 20 6 l4-20 M100 159 l4 20 q24 2 20-6 h-12 v-14" fill="#f6f4ef" stroke="#181820" stroke-width="2.5"/>' +
+  '<ellipse cx="62" cy="177" rx="9" ry="4" fill="#14141a"/><ellipse cx="118" cy="177" rx="9" ry="4" fill="#14141a"/>' +
+  '<path d="M36 74 Q36 22 90 22 Q144 22 144 74 Q152 104 139 116 Q130 120 124 106 L56 106 Q50 120 41 116 Q28 104 36 74 Z" fill="#3f261c"/>' +
+  '<ellipse cx="90" cy="76" rx="40" ry="37" fill="#f7be9e"/>' +
+  '<path d="M46 66 Q58 32 95 36 Q126 36 134 66 Q128 46 98 44 Q66 44 46 66 Z" fill="#3f261c"/>' +
+  '<path d="M60 56 Q72 51 82 56 M98 56 Q108 51 120 56" fill="none" stroke="#341e15" stroke-width="3" stroke-linecap="round"/>' +
+  '<rect x="53" y="61" width="33" height="24" rx="10" fill="#3d261b" stroke="#101014" stroke-width="3.5"/>' +
+  '<rect x="94" y="61" width="33" height="24" rx="10" fill="#3d261b" stroke="#101014" stroke-width="3.5"/>' +
+  '<line x1="86" y1="69" x2="94" y2="69" stroke="#101014" stroke-width="4"/>' +
+  '<circle cx="70" cy="73" r="8" fill="#180d09"/><circle cx="110" cy="73" r="8" fill="#180d09"/>' +
+  '<circle cx="67" cy="70" r="2.6" fill="#ffffff"/><circle cx="107" cy="70" r="2.6" fill="#ffffff"/>' +
+  '<ellipse cx="59" cy="92" rx="7.5" ry="4" fill="#f08f82" opacity=".72"/><ellipse cx="121" cy="92" rx="7.5" ry="4" fill="#f08f82" opacity=".72"/>' +
+  '<path d="M80 94 q10 9 20 0" fill="none" stroke="#c8584a" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M74 106 Q90 116 106 106" fill="none" stroke="#dce4f0" stroke-width="2"/>' +
+  '<circle cx="90" cy="113" r="4" fill="#f2fbff" stroke="#b0c8e0" stroke-width="1.2"/>' +
   '</svg>'
 );
 const CHAR_META=[
@@ -1426,6 +1405,7 @@ function finish(){
       state='intro';soloMode=false;playerX=0;
       applyActiveProfileToRuntime();
       course=buildCourse(floor);
+      syncActiveGlbSlot();
       closeTowerModal();
       hud();
       last=performance.now();
@@ -1509,7 +1489,12 @@ function normalizeIdList(raw){
   return out;
 }
 
-function clampCharIdx(v){const n=Number(v);return n===2?2:(n===1?1:0);}
+function clampCharIdx(v){
+  if(v==='black'||v==='2')return 2;
+  if(v==='lumi'||v==='1')return 1;
+  if(v==='porong'||v==='0')return 0;
+  const n=Number(v);return n===2?2:(n===1?1:0);
+}
 const DEFAULT_COOP_PAIRS=[
   {id:'porong_lumi',label:'포롱(언니) + 루미(동생)',members:[0,1]},
   {id:'porong_black',label:'포롱(언니) + 블랙(엄마)',members:[0,2]},
@@ -1624,6 +1609,7 @@ onShopCatalogLoaded=()=>{
 };
 onGameConfigLoaded=()=>{
   course=buildCourse(floor);
+  syncActiveGlbSlot();
   hud();
   if(state==='intro'){
     syncLobbyVisibility(!isShopOpen()&&$('intro').classList.contains('hidden'));
@@ -1634,6 +1620,7 @@ window.__STARLIGHT_GET_SEASON_STATE__=(f)=>getFloorState(f==null?floor:f,current
 window.__STARLIGHT_SET_TEST_FLOOR__=(f)=>{
   floor=getFloorState(f).floor;
   course=buildCourse(floor);
+  syncActiveGlbSlot();
   hud();
   if(state==='intro'){
     syncLobbyVisibility(!isShopOpen()&&$('intro').classList.contains('hidden'));
@@ -1736,6 +1723,8 @@ function setSelectedChar(idx,triggerPose=true){
   if($('lobbyStatusPill')){
     $('lobbyStatusPill').textContent=`${c.emoji} ${c.name}(${c.role}) · ${floor}층 · ${seasonInfo(floor).world} · ✨ ${shards} 조각`;
   }
+  // Dispose previous GLB & request new active GLB immediately with race-condition token
+  syncActiveGlbSlot();
   if(state==='intro'){
     playerX=0;
     hud();
@@ -1775,6 +1764,7 @@ $('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal
 
 // Data-driven multi-equip 3D cosmetics renderer (synced with character yaw & extensible via shop.config.json)
 function renderEquippedCosmetics(px,t){
+  if(!lastRenderUsedGlb)return;
   const dispChar=currentDisplayChar();
   const activeEq=(state==='intro'||soloMode)?equipped:getProfile(dispChar).equipped;
   if(!activeEq||!activeEq.length)return;
@@ -2036,25 +2026,33 @@ function runNewGame(){
   saveProfile(activeChar,{floor:1,shards:0,owned:[],equipped:[]});
   applyActiveProfileToRuntime();
   course=buildCourse(floor);
+  syncActiveGlbSlot();
   refreshProfileCardStats();
   syncLobbyVisibility(true);
   hud();
   world(idleAnimClock||0);
   toast(`${c.name} 프로필이 1층으로 초기화됐어요`);
 }
-  if($('dockModel'))$('dockModel').onclick=()=>{
-    modelModePref=isExternalGlbEnabled()?'builtin':'glb';
-    storage.setItem('star_final_model_mode',modelModePref);
-    syncModelToggleUi();
-    toast(isExternalGlbEnabled()?'✨ Blender 3D 모델 슬롯 활성화':'🧩 기본 내장 3D 모델로 전환');
-    world(idleAnimClock||0);
-  };
-  syncModelToggleUi();
   window.__STARLIGHT_GLB_STATUS__=()=>{
-    const fs=getFloorState(floor);
     const charIdx=currentDisplayChar();
+    const fs=getFloorState(floor,charIdx);
     const url=getExternalGlbUrl(charIdx,fs.mount.id);
-    return {enabled:isExternalGlbEnabled(),usedLastFrame:lastRenderUsedGlb,url,status:glbSlots?glbSlots.getStatus(url):'none',charIdx,vehicleId:fs.mount.id};
+    const snap=glbSlots?glbSlots.getSnapshot():null;
+    return {
+      glbOnly:true,
+      fallbackRemoved:true,
+      enabled:true,
+      usedLastFrame:lastRenderUsedGlb,
+      url,
+      status:glbSlots?glbSlots.getStatus(url):'none',
+      charIdx,
+      activeChar,
+      displayChar:charIdx,
+      hudTurn:$('turn')?$('turn').textContent:'',
+      lobbyPill:$('lobbyStatusPill')?$('lobbyStatusPill').textContent:'',
+      vehicleId:fs.mount.id,
+      slot:snap
+    };
   };
   if($('newGame'))$('newGame').onclick=runNewGame;
 $('dockNew').onclick=runNewGame;

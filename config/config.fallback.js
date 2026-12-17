@@ -1,5 +1,5 @@
 window.STARLIGHT_DEFAULT_CONFIG = {
-  "version": "MASTER29-05-black",
+  "version": "MASTER29-06-glbonly",
   "title": "STARLIGHT RACING · 별빛 무한의 탑",
   "maxDpr": 1.35,
   "defaultDurationSec": 40,
@@ -324,7 +324,10 @@ window.STARLIGHT_DEFAULT_CONFIG = {
   },
   "models": {
     "useExternalGlb": true,
-    "activePack": "master29_04_lite",
+    "glbOnly": true,
+    "disableBuiltinFallback": true,
+    "cacheBuster": "m29_06_glbonly",
+    "activePack": "master29_06_glbonly",
     "autoGround": true,
     "externalScale": 1.08,
     "porong": {
@@ -340,10 +343,10 @@ window.STARLIGHT_DEFAULT_CONFIG = {
       "kart": "./assets/models/LUMI_KART_M29_04.glb"
     },
     "black": {
-      "runner": "./assets/models/BLACK_RUN_M29_05.glb",
-      "kickboard": "./assets/models/BLACK_SCOOTER_M29_05.glb",
-      "bicycle": "./assets/models/BLACK_BIKE_M29_05.glb",
-      "kart": "./assets/models/BLACK_KART_M29_05.glb"
+      "runner": "./assets/models/BLACK_RUN_M29_06.glb",
+      "kickboard": "./assets/models/BLACK_SCOOTER_M29_06.glb",
+      "bicycle": "./assets/models/BLACK_BIKE_M29_06.glb",
+      "kart": "./assets/models/BLACK_KART_M29_06.glb"
     }
   },
   "characterMountOverrides": {
@@ -367,7 +370,7 @@ window.STARLIGHT_DEFAULT_CONFIG = {
   }
 };
 window.STARLIGHT_DEFAULT_SHOP = {
-  "version": "MASTER29-05-black",
+  "version": "MASTER29-06-glbonly",
   "currencyLabel": "조각",
   "allowMultiEquip": true,
   "categories": [

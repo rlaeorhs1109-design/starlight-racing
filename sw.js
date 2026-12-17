@@ -1,16 +1,15 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'master29_05_mobile1';
+const CACHE_NAME = CACHE_PREFIX + 'master29_06_glbonly1';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './launch.html',
   './manifest.webmanifest',
-  './config/game.config.json',
-  './config/shop.config.json',
-  './config/config.fallback.js',
-  './assets/data/characters_rig.js',
-  './assets/data/scenery_pack.js',
-  './assets/js/glb_slot_loader.js',
+  './config/game.config.json?v=m29_06_glbonly',
+  './config/shop.config.json?v=m29_06_glbonly',
+  './config/config.fallback.js?v=m29_06_glbonly',
+  './assets/data/scenery_pack.js?v=m29_06_glbonly',
+  './assets/js/glb_slot_loader.js?v=m29_06_glbonly',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png'
@@ -43,7 +42,8 @@ self.addEventListener('fetch', event => {
     req.mode === 'navigate' ||
     (req.headers.get('accept') || '').includes('text/html') ||
     req.url.includes('/config/') ||
-    req.url.includes('/assets/js/');
+    req.url.includes('/assets/js/') ||
+    req.url.includes('.glb');
   if (isFreshFirst) {
     event.respondWith(
       fetch(req)

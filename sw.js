@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'master29_06_glbonly2';
+const CACHE_NAME = CACHE_PREFIX + 'master30_01_black_ai';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './launch.html',
   './manifest.webmanifest',
-  './config/game.config.json?v=m29_06_glbonly',
-  './config/shop.config.json?v=m29_06_glbonly',
-  './config/config.fallback.js?v=m29_06_glbonly',
-  './assets/data/scenery_pack.js?v=m29_06_glbonly',
-  './assets/js/glb_slot_loader.js?v=m29_06_glbonly2',
+  './config/game.config.json?v=m30_01_black_ai',
+  './config/shop.config.json?v=m30_01_black_ai',
+  './config/config.fallback.js?v=m30_01_black_ai',
+  './assets/data/scenery_pack.js?v=m30_01_black_ai',
+  './assets/js/glb_slot_loader.js?v=m30_01_black_ai',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png'

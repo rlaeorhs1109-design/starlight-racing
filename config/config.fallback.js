@@ -1,5 +1,5 @@
 window.STARLIGHT_DEFAULT_CONFIG = {
-  "version": "MASTER29-06-glbonly",
+  "version": "MASTER30-01-black-ai",
   "title": "STARLIGHT RACING · 별빛 무한의 탑",
   "maxDpr": 1.35,
   "defaultDurationSec": 40,
@@ -326,10 +326,15 @@ window.STARLIGHT_DEFAULT_CONFIG = {
     "useExternalGlb": true,
     "glbOnly": true,
     "disableBuiltinFallback": true,
-    "cacheBuster": "m29_06_glbonly",
-    "activePack": "master29_06_glbonly",
+    "cacheBuster": "m30_01_black_ai",
+    "activePack": "master30_01_black_ai",
     "autoGround": true,
     "externalScale": 1.08,
+    "lodPolicy": {
+      "default": "game",
+      "autoLiteMaxMemoryGb": 4,
+      "autoLiteMaxCores": 4
+    },
     "porong": {
       "runner": "./assets/models/PORONG_RUN_M29_04.glb",
       "kickboard": "./assets/models/PORONG_SCOOTER_M29_04.glb",
@@ -343,10 +348,24 @@ window.STARLIGHT_DEFAULT_CONFIG = {
       "kart": "./assets/models/LUMI_KART_M29_04.glb"
     },
     "black": {
-      "runner": "./assets/models/BLACK_RUN_M29_06.glb",
-      "kickboard": "./assets/models/BLACK_SCOOTER_M29_06.glb",
-      "bicycle": "./assets/models/BLACK_BIKE_M29_06.glb",
-      "kart": "./assets/models/BLACK_KART_M29_06.glb"
+      "runner": "./assets/models/BLACK_RUN_M30_GAME.glb",
+      "kickboard": "./assets/models/BLACK_SCOOTER_M30_GAME.glb",
+      "bicycle": "./assets/models/BLACK_BIKE_M30_GAME.glb",
+      "kart": "./assets/models/BLACK_KART_M30_GAME.glb"
+    },
+    "blackLod": {
+      "game": {
+        "runner": "./assets/models/BLACK_RUN_M30_GAME.glb",
+        "kickboard": "./assets/models/BLACK_SCOOTER_M30_GAME.glb",
+        "bicycle": "./assets/models/BLACK_BIKE_M30_GAME.glb",
+        "kart": "./assets/models/BLACK_KART_M30_GAME.glb"
+      },
+      "lite": {
+        "runner": "./assets/models/BLACK_RUN_M30_LITE.glb",
+        "kickboard": "./assets/models/BLACK_SCOOTER_M30_LITE.glb",
+        "bicycle": "./assets/models/BLACK_BIKE_M30_LITE.glb",
+        "kart": "./assets/models/BLACK_KART_M30_LITE.glb"
+      }
     }
   },
   "characterMountOverrides": {
@@ -370,7 +389,7 @@ window.STARLIGHT_DEFAULT_CONFIG = {
   }
 };
 window.STARLIGHT_DEFAULT_SHOP = {
-  "version": "MASTER29-06-glbonly",
+  "version": "MASTER30-01-black-ai",
   "currencyLabel": "조각",
   "allowMultiEquip": true,
   "categories": [

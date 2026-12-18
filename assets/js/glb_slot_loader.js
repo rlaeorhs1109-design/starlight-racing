@@ -774,10 +774,10 @@
           const exact = blackClip || (clipName && asset.animByName[clipName]);
           if (exact) {
             this._applyAnim(asset, exact, timeSec);
-          } else if (isBlackAsset && asset.animByName.BLACK_Idle && (clipName === 'Idle' || clipName === 'Ready')) {
-            this._applyAnim(asset, asset.animByName.BLACK_Idle, timeSec);
-          } else if (isBlackAsset && asset.animByName.BLACK_Victory && clipName === 'GoalCeremony') {
-            this._applyAnim(asset, asset.animByName.BLACK_Victory, timeSec);
+          } else if (isBlackAsset && (asset.animByName.BLACK_Victory || asset.animByName.Victory) && clipName === 'GoalCeremony') {
+            this._applyAnim(asset, asset.animByName.BLACK_Victory || asset.animByName.Victory, timeSec);
+          } else if (isBlackAsset && (asset.animByName.BLACK_Idle || asset.animByName.Idle) && (clipName === 'Idle' || clipName === 'Ready')) {
+            this._applyAnim(asset, asset.animByName.BLACK_Idle || asset.animByName.Idle, timeSec);
           } else if (isBlackAsset && asset.animByName.BLACK_RunCycle && (clipName === 'RunCycle' || clipName === 'Land')) {
             this._applyAnim(asset, asset.animByName.BLACK_RunCycle, timeSec);
           } else if (isBlackAsset && asset.animByName.BLACK_Idle) {

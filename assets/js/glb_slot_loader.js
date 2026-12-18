@@ -361,7 +361,7 @@
       this.activeError = null;
     }
 
-    activateSlot(url, meta = null) {
+    activateSlot(url, meta = null, forceRetry = false) {
       if (!url) {
         this.disposeActive();
         this._notify();
@@ -370,7 +370,14 @@
       const sameUrl = this.activeUrl === url;
       const sameChar = !meta || !this.activeMeta || meta.charIdx === this.activeMeta.charIdx;
       const sameVeh = !meta || !this.activeMeta || meta.vehicleId === this.activeMeta.vehicleId;
-      if (sameUrl && sameChar && sameVeh && (this.activeStatus === 'ready' || this.activeStatus === 'loading')) {
+      if (
+        sameUrl &&
+        sameChar &&
+        sameVeh &&
+        (this.activeStatus === 'ready' ||
+          this.activeStatus === 'loading' ||
+          (!forceRetry && this.activeStatus === 'error'))
+      ) {
         return this.activeStatus === 'ready' ? this.activeAsset : null;
       }
 

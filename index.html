@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="STARLIGHT RACING INFINITE TOWER MASTER 29-06 PWA">
-<title>STARLIGHT RACING · 별빛 무한의 탑 (MASTER 29-06)</title>
+<meta name="description" content="STARLIGHT RACING INFINITE TOWER MASTER 30-01 PWA">
+<title>STARLIGHT RACING · 별빛 무한의 탑 (MASTER 30-01)</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
@@ -448,9 +448,9 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
   </div>
 </section>
 
-<script src="./config/config.fallback.js?v=m29_06_glbonly"></script>
-<script src="./assets/data/scenery_pack.js?v=m29_06_glbonly"></script>
-<script src="./assets/js/glb_slot_loader.js?v=m29_06_glbonly2"></script>
+<script src="./config/config.fallback.js?v=m30_01_black_ai"></script>
+<script src="./assets/data/scenery_pack.js?v=m30_01_black_ai"></script>
+<script src="./assets/js/glb_slot_loader.js?v=m30_01_black_ai"></script>
 <script>
 (()=>{'use strict';
 let persistentSave=true;
@@ -529,7 +529,7 @@ function part(mesh,x,y,z,sx,sy,sz,col,ry=0,rx=0){
   draw(m,mesh,col);
 }
 
-const CACHE_BUSTER_FALLBACK = 'm29_06_glbonly';
+const CACHE_BUSTER_FALLBACK = 'm30_01_black_ai';
 let GAME_CFG = window.STARLIGHT_DEFAULT_CONFIG || {};
 let SHOP_CFG = window.STARLIGHT_DEFAULT_SHOP || { items: [] };
 let onGameConfigLoaded = null;
@@ -667,15 +667,43 @@ function withModelCacheBuster(rawUrl){
   if(!v)return rawUrl;
   return rawUrl+(rawUrl.includes('?')?'&':'?')+'v='+encodeURIComponent(v);
 }
+function getActiveLodTier(){
+  try{
+    const qs=new URLSearchParams(location.search).get('lod');
+    if(qs==='lite'||qs==='game')return qs;
+  }catch(_){}
+  const pol=(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.lodPolicy)||{};
+  const maxMem=Number(pol.autoLiteMaxMemoryGb)||4;
+  const maxCores=Number(pol.autoLiteMaxCores)||4;
+  const devMem=Number(navigator.deviceMemory||0);
+  const cores=Number(navigator.hardwareConcurrency||0);
+  const saveData=!!(navigator.connection&&navigator.connection.saveData);
+  const isNarrowTouch=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)&&Math.min(screen.width||999,screen.height||999)<=820;
+  if(saveData||(devMem>0&&devMem<=maxMem)||(isNarrowTouch&&cores>0&&cores<=maxCores))return 'lite';
+  return pol.default==='lite'?'lite':'game';
+}
 function getExternalGlbUrl(charIdx,vehicleId){
   const m=GAME_CFG&&GAME_CFG.models;
   if(!m)return null;
   const key=getCharKey(charIdx);
-  const entry=m[key];
+  let entry=m[key];
+  if(key==='black'&&m.blackLod){
+    const tier=getActiveLodTier();
+    entry=m.blackLod[tier]||m.blackLod.game||entry;
+  }
   if(!entry)return null;
   const raw=(typeof entry==='string')?entry:(entry[vehicleId]||entry.runner||null);
   return withModelCacheBuster(raw);
 }
+window.__STARLIGHT_GET_GLB_STATE__=()=>({
+  activeChar,
+  displayChar:currentDisplayChar(),
+  floor,
+  lodTier:getActiveLodTier(),
+  lastRenderUsedGlb,
+  glbOnly:true,
+  slot:glbSlots?glbSlots.getSnapshot():null
+});
 function updateGlbLoadingUi(snap){
   const pill=$('glbLoadingPill');
   if(!pill)return;

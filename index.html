@@ -31,7 +31,7 @@ canvas{width:100%;height:100%;display:block}
 #goal{background:#ffdf8c;color:#563b50}
 .progress{position:absolute;z-index:5;top:calc(var(--hud-h,64px) + 8px);left:5%;width:90%;height:13px;border-radius:20px;background:#172747aa;overflow:hidden;border:2px solid #fff9}
 .bar{height:100%;width:0;background:linear-gradient(90deg,#58e3d0,#ffe47a,#ff7db6);box-shadow:0 0 12px #ffeb9c;transition:width .08s linear}
-#powerStatus{position:absolute;top:calc(var(--hud-h,64px) + 26px);left:50%;transform:translateX(-50%);z-index:6;background:#24345ce8;border:1px solid #fff7;border-radius:18px;padding:6px 14px;font-size:13px;font-weight:900;pointer-events:none}
+#powerStatus{position:absolute;top:calc(var(--hud-h,64px) + 70px);left:50%;transform:translateX(-50%);z-index:6;background:#24345ce8;border:1px solid #fff7;border-radius:18px;padding:6px 14px;font-size:13px;font-weight:900;pointer-events:none}
 #powerStatus:empty{display:none}
 .toast{position:absolute;z-index:7;top:calc(var(--hud-h,64px) + 54px);left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#fff1b9;color:#533354;border:2px solid #fff;font-size:18px;font-weight:1000;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 6px 18px #10072e66;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) scale(1.04)}
@@ -42,10 +42,10 @@ canvas{width:100%;height:100%;display:block}
 .marathonTapeCut i{position:absolute;left:-10%;right:-10%;top:46%;height:58px;transform:rotate(-5deg);background:repeating-linear-gradient(90deg,#fff 0 32px,#ef476f 32px 64px);border:3px solid #fff;box-shadow:0 8px 24px #10072e88}
 .marathonTapeCut.show i{animation:marathonTape .65s ease-in forwards}
 @keyframes marathonTape{55%{transform:rotate(-5deg) scaleY(1)}100%{transform:translateY(25%) rotate(-5deg) scaleY(.15);opacity:.15}}
-.coinHud2{position:absolute;z-index:6;top:calc(var(--hud-h,64px)+8px);left:50%;transform:translateX(-50%);width:min(420px,86vw);display:grid;gap:3px;pointer-events:none}
+.coinHud2{position:absolute;z-index:6;top:calc(var(--hud-h,64px)+28px);left:5%;transform:none;width:90%;max-width:none;display:grid;gap:3px;pointer-events:none}
 .coinHudRow{height:18px;border-radius:999px;background:#172747d9;border:1px solid #fff8;color:#ffe9a4;font-size:11px;font-weight:1000;text-align:center;line-height:16px}
 .coinHudRow.goalHit{background:#ffe985;color:#49305e;box-shadow:0 0 12px #ffe985}
-.footGaugeBottom{position:absolute;z-index:6;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom))+8px);transform:translateX(-50%);width:min(260px,44vw);height:10px;border-radius:999px;border:2px solid #fff9;background:#172747aa;overflow:hidden;pointer-events:none}
+.footGaugeBottom{position:absolute;z-index:7;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom))+104px);transform:translateX(-50%);width:min(260px,44vw);height:10px;border-radius:999px;border:2px solid #fff9;background:#172747aa;overflow:hidden;pointer-events:none}
 .footGaugeBottom i{display:block;height:100%;width:0;background:linear-gradient(90deg,#58e3d0,#ffe47a,#ff7db6)}
 #countdown{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none}
 #countdown span{font-size:clamp(54px,12vw,110px);font-weight:1000;color:#ffe885;text-shadow:0 6px 0 #5b318c,0 14px 30px #10072eaa;animation:pop .55s ease-out}
@@ -269,6 +269,7 @@ canvas{width:100%;height:100%;display:block}
 .btn.ghost{background:#ffffff1c;color:#e6dcff;border:1px solid #ffffff44;box-shadow:none}
 .btn.ghost:hover{background:#ffffff2e}
 body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,body.lobby-mode #shopOpen{display:none!important}
+body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!important}
 #glbLoadingPill{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:#162044e8;border:2px solid #ffe8a2cc;color:#ffeeb8;font-size:13px;font-weight:900;box-shadow:0 8px 24px #09062299;pointer-events:none;white-space:nowrap}
 #glbLoadingPill.error{border-color:#ff8fa8;color:#ffd8e2}
 
@@ -843,7 +844,7 @@ function rigDraw(x,t,sn,mountSpec){
   const extUrl=getExternalGlbUrl(charIdx,mount.id);
   if(glbSlots&&extUrl){
     const extScale=(mount.characterScale||1)*((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
-    const spin=spinUntil>elapsed?((.45-(spinUntil-elapsed))/ .45)*Math.PI*3:0;
+    const spin=spinUntil>elapsed?((.45-(spinUntil-elapsed))/ .45)*Math.PI*2.5:0;
     const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,((mount.facingYaw&&mount.facingYaw.modelYawOffset)||0)+spin);
     const autoGround=!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.autoGround===false);
     const glbClip=sn===0?name:(mount.rideClip||name);
@@ -865,7 +866,8 @@ let playerX=0,joySteer=0,keySteer=0,jumpT=0,jumpBuf=0,shield=0,boost=0,hitLock=0
 let floor=1,shards=0;
 let raf=0,last=0,joyPid=null,joyRect=null,course=null,waveIndex=0;
 let camBoost=0,camShake=0;
-let slowUntil=0,spinUntil=0,invulnerableUntil=0,bubbleTimer=0,coinStack=0,coinStackSpeed=0,ttsOn=false;
+let slowUntil=0,spinUntil=0,invulnerableUntil=0,bubbleTimer=0,coinStack=0,coinStackSpeed=0;
+let ttsOn=storage.getItem('star_tts')==='1';
 let lastCoinHudCurrent='',lastCoinHudRemain='';
 
 const courseNames=(GAME_CFG.courseNames&&GAME_CFG.courseNames.length===4)?GAME_CFG.courseNames:[
@@ -1203,7 +1205,7 @@ function addItem(){
   items.push({kind:w.kind,x:w.lane,z:-42,done:false});
   if(w.kind==='mush'&&waveIndex%3===0)items.push({kind:'coin',x:w.altLane,z:-46,done:false});
 }
-function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),850)}
+function toast(s,durationMs){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),durationMs??Math.min(4000,Math.max(3000,(RACE_TIMING.transitionToastShortSec||3.5)*1000)))}
 function seasonInfo(f){const fs=getFloorState(f);return {name:fs.season.name,world:fs.season.world,vehicle:fs.season.vehicle,vehicleId:fs.season.vehicleId,speedMult:fs.season.speedMult,seasonIndex:fs.seasonIndex,adventureNum:fs.adventureNum};}
 function hud(){
   const fs=getFloorState(floor);
@@ -1231,7 +1233,9 @@ function hud(){
   if(lastCoinHudRemain!==remainText){$('coinHudRemain').textContent=remainText;lastCoinHudRemain=remainText}
   $('coinHudRemain').classList.toggle('goalHit',coinCurrent>=coinGoal);
   $('coinHudCurrent').classList.toggle('goalHit',coinCurrent>=coinGoal);
-  $('footGaugeBottom').style.width=(elapsed/duration*100)+'%';
+  const coinGaugePct=coinGoal>0?Math.min(100,coinCurrent/coinGoal*100):0;
+  const stackGaugePct=Math.min(100,(coinStack/20*100)+(boost>0?25:0));
+  $('footGaugeBottom').style.width=Math.max(coinGaugePct,stackGaugePct)+'%';
 }
 
 let cdTimer=0;
@@ -1253,7 +1257,7 @@ function startCountdown(){
       cdTimer=setTimeout(()=>{
         cd.classList.add('hidden');
         if(state==='countdown'){state='run';last=performance.now();}
-      },420);
+          },Math.max(250,Math.min(420,RACE_TIMING.transitionToastShortSec*100)));
     }
   }
   tick();
@@ -1369,6 +1373,7 @@ function collide(it){
   if(it.kind==='longjumpgate'||it.kind==='moving_rock'){
     if(it.kind==='longjumpgate'&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
     if(elapsed<invulnerableUntil)return;
+    coinStack=0;coinStackSpeed=0;
     invulnerableUntil=elapsed+1.8;slowUntil=elapsed+.65;spinUntil=elapsed+.45;hitLock=.45;camShake=.75;
     for(let j=0;j<12;j++){
       let a=j*2.39996;
@@ -1387,6 +1392,7 @@ function collide(it){
     if(jumpT>.08&&jumpT<.92){score+=20;toast('멋진 점프! +20')}
     else if(shield>0){shield=0;camShake=.35;toast('보호막이 지켜줬어!')}
     else if(elapsed>=invulnerableUntil){
+      coinStack=0;coinStackSpeed=0;
       invulnerableUntil=elapsed+1.8;slowUntil=elapsed+.65;spinUntil=elapsed+.45;hitLock=.45;camShake=.75;boost=0;
       for(let j=0;j<12;j++){
         let a=j*2.39996;
@@ -2253,7 +2259,8 @@ syncLobbyVisibility(true);
 hud();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='countdown'))$('pauseOpen').click()});
 $('musicToggle').onclick=()=>{musicOn=!musicOn;storage.setItem('star_music',musicOn?'1':'0');$('musicToggle').textContent=musicOn?'♫':'♪ ×'};
-$('ttsToggle').onclick=()=>{ttsOn=!ttsOn;$('ttsToggle').textContent=ttsOn?'🔊 TTS 켜짐':'🔇 TTS'};
+$('ttsToggle').textContent=ttsOn?'🔊 TTS 켜짐':'🔇 TTS';
+$('ttsToggle').onclick=()=>{ttsOn=!ttsOn;storage.setItem('star_tts',ttsOn?'1':'0');$('ttsToggle').textContent=ttsOn?'🔊 TTS 켜짐':'🔇 TTS'};
 
 function runNewGame(){
   const c=CHAR_META[activeChar]||CHAR_META[0];

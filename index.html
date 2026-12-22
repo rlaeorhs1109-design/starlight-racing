@@ -459,8 +459,10 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
     <h2>⚙ 부모님 테스트 모드 (v1.6)</h2>
     <p>테스트 진행과 보상은 실제 저장에 반영되지 않습니다.</p>
     <div id="adminInfo"></div>
-    <div id="adminFloors">
+<div id="adminFloors">
       <button data-floor="1">1층 러너</button>
+      <button data-floor="10">10층 보스</button>
+      <button data-floor="30">30층 관문</button>
       <button data-floor="100">100층</button>
       <button data-floor="101">101층 킥보드</button>
       <button data-floor="200">200층</button>
@@ -884,7 +886,7 @@ function getCourseNamesBySeason(sn){
 }
 function coopBossStage(f){
   const fs=getFloorState(f);
-  return !soloMode&&fs.localFloor>0&&fs.localFloor%10===0;
+  return fs.localFloor>0&&fs.localFloor%10===0;
 }
 const AI_HISTORY_KEY='star_round_history_v1';
 function loadRoundHistory(){
@@ -930,6 +932,7 @@ function buildCourse(f){
   const names=getCourseNamesBySeason(season),name=names[Math.floor(r()*names.length)]+' · '+String(local).padStart(2,'0');
   const isBossStage=coopBossStage(fs.floor);
   const bossDifficulty=1.25;
+  const bossSpeedMult=runnerGeneralBaseSpeed(fs.season.speedMult,false)*bossDifficulty;
   const blackBonus=!isBossStage&&blackGeneralBonus()?1:0;
   let waves=[];
   for(let i=0;i<42;i++){
@@ -960,7 +963,7 @@ function buildCourse(f){
   const curveAmp=Math.min(5.8,2.2+local*0.032)*(r()<.5?-1:1);
   const curveFreq=0.036+r()*0.014;
   const rockSpeed=1.55+difficulty*.95;
-  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),vehicleId:fs.season.vehicleId,speedMult:isBossStage?1.25:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.25:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
+  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),vehicleId:fs.season.vehicleId,speedMult:isBossStage?bossSpeedMult:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.25:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
 }
 let travel=0;
 function trackInnerWidth(){const railCenterX=4.32,railWidth=.23;return Math.max(0,(railCenterX-railWidth/2)*2)}
@@ -1243,7 +1246,7 @@ function hud(){
   $('shards').textContent=shards;
   $('floor').textContent='🏰 '+fs.floor+'층 · '+fs.season.world;
   $('courseName').textContent=course?course.name:'코스 준비중';
-  if(course&&course.bossStage)$('courseName').textContent=(fs.localFloor===30?'30층 관문 · ':'')+'👑 보스 · 난이도 1.25';
+  if(course&&course.bossStage)$('courseName').textContent=(fs.localFloor===30?'30층 관문 · ':'')+'👑 보스 · 1.25배';
   $('turn').textContent=state==='intro'
     ?`${cMeta.emoji} 대기 · ${cMeta.name}(${cMeta.role})`
     :soloMode
@@ -1327,6 +1330,10 @@ function begin(){
   syncActiveGlbSlot();
   startCountdown();
   hud();
+if(course&&course.bossStage){
+    const gateLabel=getFloorState(floor).localFloor===30?'30층 관문 보스방':'10층 단위 보스방';
+    toast(`👑 ${gateLabel} 진입! (난이도 1.25)`,3200);
+  }
   last=performance.now();
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(loop);
@@ -1504,8 +1511,9 @@ function loop(now){
   camShake=Math.max(0,camShake-dt*2.4);
 
   const fsRun=getFloorState(floor);
-  const baseSpeed=runnerGeneralBaseSpeed(fsRun.season.speedMult,!!(course&&course.bossStage));
-  let speed=(boost>0?1.5:1)*(course&&course.bossStage?1.25:baseSpeed)*(1+coinStackSpeed);
+  const isBossRun=!!(course&&course.bossStage);
+  const baseSpeed=isBossRun?(Number.isFinite(course.speedMult)?course.speedMult:runnerGeneralBaseSpeed(fsRun.season.speedMult,false)*1.25):runnerGeneralBaseSpeed(fsRun.season.speedMult,false);
+  let speed=(boost>0?1.5:1)*baseSpeed*(1+coinStackSpeed);
   if(slowUntil>elapsed)speed*=.65;
   travel+=dt*11*speed;
   musicTick();

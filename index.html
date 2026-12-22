@@ -35,6 +35,8 @@ canvas{width:100%;height:100%;display:block}
 #powerStatus:empty{display:none}
 .toast{position:absolute;z-index:7;top:calc(var(--hud-h,64px) + 54px);left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#fff1b9;color:#533354;border:2px solid #fff;font-size:18px;font-weight:1000;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 6px 18px #10072e66;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) scale(1.04)}
+.characterBubble{position:absolute;z-index:10000;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 132px);transform:translate(-50%,8px) scale(.92);padding:7px 12px;border:2px solid #fff;border-radius:16px;background:#fff1b9;color:#533354;font-size:14px;font-weight:1000;opacity:0;transition:.18s;pointer-events:none}
+.characterBubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #countdown{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none}
 #countdown span{font-size:clamp(54px,12vw,110px);font-weight:1000;color:#ffe885;text-shadow:0 6px 0 #5b318c,0 14px 30px #10072eaa;animation:pop .55s ease-out}
 @keyframes pop{0%{transform:scale(.4);opacity:.2}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
@@ -276,6 +278,7 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
   </div>
   <div class="progress"><div class="bar" id="bar"></div></div>
   <div class="toast" id="toast"></div>
+  <div class="characterBubble" id="characterBubble" aria-live="polite"></div>
   <div id="glbLoadingPill" class="hidden" aria-live="polite"></div>
   <div id="powerStatus"></div>
   <div id="countdown" class="hidden"></div>
@@ -428,6 +431,21 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
       <button data-floor="400">400층</button>
       <button data-floor="401">401층 새 순환</button>
       <button data-floor="1001">1001층</button>
+    </div>
+    <div class="grid">
+      <label>테스트 모드
+        <select id="adminMode">
+          <option value="coop">협동 모드</option>
+          <option value="solo">단독 모드</option>
+        </select>
+      </label>
+      <label>테스트 캐릭터
+        <select id="adminChar">
+          <option value="0">언니·포롱</option>
+          <option value="1">동생·루미</option>
+          <option value="2">엄마·블랙</option>
+        </select>
+      </label>
     </div>
     <div class="grid">
       <label>이동할 층 (1 이상)<input id="adminFloor" type="number" min="1" max="9007199254740991" value="1"></label>
@@ -785,7 +803,8 @@ function rigDraw(x,t,sn,mountSpec){
   const extUrl=getExternalGlbUrl(charIdx,mount.id);
   if(glbSlots&&extUrl){
     const extScale=(mount.characterScale||1)*((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
-    const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,(mount.facingYaw&&mount.facingYaw.modelYawOffset)||0);
+    const spin=spinUntil>elapsed?((.45-(spinUntil-elapsed))/ .45)*Math.PI*4:0;
+    const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,((mount.facingYaw&&mount.facingYaw.modelYawOffset)||0)+spin);
     const autoGround=!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.autoGround===false);
     const glbClip=sn===0?name:(mount.rideClip||name);
     if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround,{charIdx,vehicleId:mount.id})){
@@ -799,13 +818,14 @@ function rigDraw(x,t,sn,mountSpec){
   gl.useProgram(prog);
 }
 
-let adminTest=false,adminGoal=null,adminDuration=40;
-function goalPoints(){return adminGoal??(240+course.local*2+course.difficulty*15)}
+let adminTest=false,adminGoal=null,adminDuration=40,adminMode='coop',adminChar=0;
+function goalPoints(){const base=adminGoal??(240+course.local*2+course.difficulty*15);return course&&course.bossStage?Math.round(base*1.7):base}
 let magnet=0,state='intro',sister=0,soloMode=false,coopTurn=0,coopTeam=[0,1],turnScores=[0,0],score=0,elapsed=0,duration=40;
 let playerX=0,joySteer=0,keySteer=0,jumpT=0,jumpBuf=0,shield=0,boost=0,hitLock=0,spawnClock=0,items=[];
 let floor=1,shards=0;
 let raf=0,last=0,joyPid=null,joyRect=null,course=null,waveIndex=0;
 let camBoost=0,camShake=0;
+let slowUntil=0,spinUntil=0,invulnerableUntil=0,bubbleTimer=0;
 
 const courseNames=(GAME_CFG.courseNames&&GAME_CFG.courseNames.length===4)?GAME_CFG.courseNames:[
  ['반짝이 숲길','별사탕 언덕','달빛 버섯길','은하수 개울','무지개 광장','솜구름 터널','별가루 협곡','요정의 정원','오로라 다리','반딧불 골짜기'],
@@ -818,21 +838,59 @@ function getCourseNamesBySeason(sn){
   const list=(GAME_CFG&&Array.isArray(GAME_CFG.courseNames)&&GAME_CFG.courseNames.length===4)?GAME_CFG.courseNames:courseNames;
   return list[((sn%4)+4)%4]||courseNames[0];
 }
+function coopBossStage(f){
+  const fs=getFloorState(f);
+  return fs.localFloor>0&&fs.localFloor%10===0;
+}
+function blackGeneralBonus(){
+  if(!soloMode&&Array.isArray(coopTeam)&&coopTeam.includes(2))return 1;
+  if(soloMode)return (typeof sister==='number'&&sister===2)||(typeof activeChar==='number'&&activeChar===2);
+  return false;
+}
+function lumiGeneralSpeedMultiplier(){
+  if(!course||course.bossStage)return 1;
+  if(soloMode)return ((typeof sister==='number'&&sister===1)||(typeof activeChar==='number'&&activeChar===1))?.85:1;
+  return Array.isArray(coopTeam)&&coopTeam[coopTurn]===1?.85:1;
+}
 function buildCourse(f){
   const fs=getFloorState(f);
   const season=fs.seasonIndex,local=fs.localFloor,seed=(fs.floor*2654435761)>>>0,r=rng(seed);
   const names=getCourseNamesBySeason(season),name=names[Math.floor(r()*names.length)]+' · '+String(local).padStart(2,'0');
+  const isBossStage=coopBossStage(fs.floor);
+  const bossDifficulty=1.7;
+  const blackBonus=!isBossStage&&blackGeneralBonus()?1:0;
   let waves=[];
   for(let i=0;i<42;i++){
     let lane=(r()*2-1)*3.3,kind=r()<(.12+local*.0015)?'mush':r()<.12?'shield':r()<.10?'boost':r()<.16?'star':'coin';
     if(i%7===6)kind='mush';else if(i%11===3)kind='chest';else if(i%9===2)kind='magnet';
     waves.push({lane,kind,delay:.48+r()*.42,altLane:(r()*2-1)*3.3});
   }
+  const baseDifficulty=Math.min(1,(fs.floor-1)/400+local/100*.35);
+  const difficulty=isBossStage?bossDifficulty:baseDifficulty+blackBonus;
+  const specialChance=isBossStage?.5:.12+difficulty*.12;
+  let lastSpecial=-99;
+  for(let i=5;i<waves.length;i++){
+    if(i-lastSpecial<6)continue;
+    if(r()<specialChance){
+      const kind=r()<.48?'longjumpgate':'moving_rock';
+      if(kind==='longjumpgate'){
+        if(waves[i-1]&&['longjumpgate','moving_rock'].includes(waves[i-1].kind))continue;
+        waves[i]={lane:0,kind,delay:.58,altLane:0};
+        for(let j=i+1;j<=Math.min(waves.length-1,i+3);j++)if(['longjumpgate','moving_rock'].includes(waves[j].kind))waves[j]={lane:(r()*2-1)*2.4,kind:'coin',delay:.48+r()*.42,altLane:0};
+      }else{
+        if(waves[i-1]&&['longjumpgate','moving_rock'].includes(waves[i-1].kind))continue;
+        waves[i]={lane:(r()*2-1)*2.2,kind,delay:.58,altLane:0};
+      }
+      lastSpecial=i;
+    }
+  }
   const curveAmp=Math.min(5.8,2.2+local*0.032)*(r()<.5?-1:1);
   const curveFreq=0.036+r()*0.014;
-  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,difficulty:1+Math.floor((local-1)/20),vehicleId:fs.season.vehicleId,speedMult:fs.season.speedMult,curveAmp,curvePhase:r()*6.28,curveFreq,waves};
+  const rockSpeed=1.55+difficulty*.95;
+  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?bossDifficulty:(1+Math.floor((local-1)/20)+blackBonus),vehicleId:fs.season.vehicleId,speedMult:isBossStage?1.7:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.7:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:blackBonus};
 }
 let travel=0;
+function trackInnerWidth(){const railCenterX=4.32,railWidth=.23;return Math.max(0,(railCenterX-railWidth/2)*2)}
 function courseShift(z){
   if(!course)return 0;
   let f=course.curveFreq,amp=course.curveAmp,a=course.curvePhase-travel*f;
@@ -1025,6 +1083,19 @@ function world(t){
   for(const it of items){
     let z=it.z,x=it.x+courseShift(it.z);
     if(it.kind==='mush'){part(SP,x,.34,z,.22,.34,.22,[1,.89,.71]);part(SP,x,.67,z,.55,.29,.5,[1,.22,.43]);part(SP,x-.17,.87,z-.12,.09,.09,.08,[1,1,1]);part(SP,x+.17,.87,z-.12,.09,.09,.08,[1,1,1])}
+    else if(it.kind==='longjumpgate'){
+      const innerWidth=trackInnerWidth(),gateInnerHalf=innerWidth/2;
+      part(BOX,courseShift(z),.46,z,innerWidth,.92,.38,[.95,.28,.48]);
+      for(let sx of [-gateInnerHalf+.18,gateInnerHalf-.18])part(BOX,courseShift(z)+sx,.46,z-.22,.18,1.55,.18,[1,.82,.35]);
+      part(BOX,courseShift(z),.10,z-1.55,innerWidth,.08,.12,[1,.86,.28]);
+    }
+    else if(it.kind==='moving_rock'){
+      const rockRange=(trackInnerWidth()/2)*.78;
+      const rockSpeed=course&&course.rockSpeed?course.rockSpeed:1.55;
+      const rockX=courseShift(z)+Math.max(-rockRange,Math.min(rockRange,Math.sin(t*rockSpeed+z*.08)*rockRange));
+      for(let sx=-rockRange;sx<=rockRange;sx+=rockRange/2)part(BOX,courseShift(z)+sx,.09,z,.06,.10,1.15,[1,.68,.18]);
+      part(SP,rockX,.62,z,.72,.72,.72,[.38,.39,.45]);
+    }
     else if(it.kind==='coin'){part(SP,x,.95,z,.32,.32,.105,[1,.65,.08],t*2);part(STAR,x,.95,z,.20,.20,.20,[1,.96,.48],t*2)}
     else if(it.kind==='star'){part(STAR,x,1,z,.42,.42,.42,[1,.91,.28],t*2)}
     else if(it.kind==='chest'){part(BOX,x,.48,z,.85,.65,.65,[.58,.29,.13]);part(BOX,x,.85,z,.88,.18,.68,[1,.67,.22]);part(BOX,x,.58,z+.34,.17,.24,.05,gold);part(STAR,x,1.15,z,.18,.18,.18,gold,t*2)}
@@ -1092,6 +1163,7 @@ function hud(){
   $('shards').textContent=shards;
   $('floor').textContent='🏰 '+fs.floor+'층 · '+fs.season.world;
   $('courseName').textContent=course?course.name:'코스 준비중';
+  if(course&&course.bossStage)$('courseName').textContent='👑 보스 · 난이도 1.7';
   $('turn').textContent=state==='intro'
     ?`${cMeta.emoji} 대기 · ${cMeta.name}(${cMeta.role})`
     :soloMode
@@ -1135,6 +1207,8 @@ function begin(){
   lastClip='';landEnd=0;wasJump=false;
   score=0;elapsed=0;spawnClock=0;items=[];
   playerX=joySteer=keySteer=jumpT=jumpBuf=shield=boost=hitLock=0;
+  slowUntil=0;spinUntil=0;invulnerableUntil=0;
+  if($('characterBubble'))$('characterBubble').classList.remove('show');
   $('message').classList.add('hidden');
   $('pause').classList.add('hidden');
   syncActiveGlbSlot();
@@ -1153,6 +1227,12 @@ function start(){
   intro.setAttribute('aria-hidden','true');
   const pair=getCoopPairObj(coopPairId);
   coopTeam=[...pair.members];
+  if(adminTest){
+    const first=clampCharIdx(adminChar);
+    let second=(pair.members.find(id=>id!==first));
+    if(second==null)second=[0,1,2].find(id=>id!==first);
+    coopTeam=[first,second];
+  }
   soloMode=false;coopTurn=0;sister=coopTeam[0];turnScores=[0,0];
   if(!adminTest){
     floor=getCoopFloor(pair.id);
@@ -1169,7 +1249,8 @@ function startSolo(){
   intro.classList.add('hidden');
   intro.style.display='none';
   intro.setAttribute('aria-hidden','true');
-  soloMode=true;coopTurn=0;sister=clampCharIdx(activeChar);turnScores=[0,0];
+  soloMode=true;coopTurn=0;sister=adminTest?clampCharIdx(adminChar):clampCharIdx(activeChar);turnScores=[0,0];
+  if(adminTest)activeChar=sister;
   if(!adminTest){
     const prof=getProfile(sister);
     floor=prof.floor;shards=prof.shards;owned=[...prof.owned];equipped=[...prof.equipped];
@@ -1223,6 +1304,20 @@ function chime(bad=false){
 
 let sparkleUntil=0,coinBurst=[];
 function collide(it){
+  if(it.kind==='longjumpgate'||it.kind==='moving_rock'){
+    if(it.kind==='longjumpgate'&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
+    if(elapsed<invulnerableUntil)return;
+    invulnerableUntil=elapsed+1.8;slowUntil=elapsed+.75;spinUntil=elapsed+.45;hitLock=.45;camShake=.75;
+    for(let j=0;j<12;j++){
+      let a=j*2.39996;
+      coinBurst.push({t:elapsed,x:playerX,vx:Math.cos(a)*(1.15+j%3*.28),vz:Math.sin(a)*1.25,vy:3.8+j%4*.42,coin:j%3!==0});
+    }
+    const c=CHAR_META[soloMode?sister:(coopTeam[coopTurn]??sister)]||CHAR_META[0];
+    const bubble=$('characterBubble');
+    if(bubble){bubble.textContent=`${c.emoji} ${c.name} 아이쿠!`;bubble.classList.add('show');clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),850);}
+    chime(true);
+    return;
+  }
   if(it.kind!=='mush')sparkleUntil=elapsed+.65;
   chime(it.kind==='mush'&&!jumpT);
   if(it.kind==='mush'){
@@ -1275,7 +1370,10 @@ function loop(now){
   camShake=Math.max(0,camShake-dt*2.4);
 
   const fsRun=getFloorState(floor);
-  let speed=(boost>0?1.5:1)*fsRun.season.speedMult;
+  const baseSpeed=fsRun.season.speedMult+(course&&course.blackGeneralBonus?course.blackGeneralBonus:0);
+  let speed=(boost>0?1.5:1)*(course&&course.bossStage?Math.max(1.7,baseSpeed*1.25):baseSpeed);
+  if(!(course&&course.bossStage))speed*=lumiGeneralSpeedMultiplier();
+  if(slowUntil>elapsed)speed*=.65;
   travel+=dt*11*speed;
   musicTick();
 
@@ -1285,12 +1383,27 @@ function loop(now){
   for(let it of items){
     it.z+=dt*(11*speed);
     if(magnet>0&&['coin','star'].includes(it.kind)&&it.z>-11)it.x+=(playerX-it.x)*Math.min(1,dt*9);
-    if(!it.done&&it.z>-.2&&it.z<1.4&&Math.abs(it.x+courseShift(it.z)-playerX-courseShift(.5))<1.05){
+    if(it.kind==='longjumpgate'&&!it.done&&it.z>-.2&&it.z<1.4){
+      it.done=true;
+      collide(it);
+      continue;
+    }
+    const collisionX=it.kind==='moving_rock'
+      ?(()=>{
+          const range=(trackInnerWidth()/2)*.78;
+          const speed=course&&course.rockSpeed?course.rockSpeed:1.55;
+          return courseShift(it.z)+Math.max(-range,Math.min(range,Math.sin(elapsed*speed+it.z*.08)*range));
+        })()
+      :it.x+courseShift(it.z);
+    if(!it.done&&it.z>-.2&&it.z<1.4&&Math.abs(collisionX-playerX-courseShift(.5))<1.05){
       it.done=true;collide(it);
     }
   }
   items=items.filter(i=>i.z<5&&!i.done);
-  if(spawnClock>(boost>0?.52:.72)){addItem();spawnClock=0}
+  const baseWaveGap=boost>0?.52:.72;
+  const difficulty=course&&course.randomDifficulty?course.randomDifficulty:0;
+  const waveGap=baseWaveGap*(1-difficulty*.18);
+  if(spawnClock>waveGap){addItem();spawnClock=0}
   world(elapsed);
   renderSpeedLines();
   hud();
@@ -1379,6 +1492,10 @@ function finish(){
     sum+=bonus;
     let goal=goalPoints(),reward=Math.max(8,Math.floor(sum/24));
     let cleared=sum>=goal;
+    const isBossClear=course&&course.bossStage&&cleared;
+    const isBossFail=course&&course.bossStage&&!cleared;
+    if(isBossClear)reward=Math.round(reward*1.5);
+    if(isBossFail)reward=Math.max(5,Math.floor(reward*.5));
     endClip=cleared?'GoalCeremony':'Fail';
     fanfare(cleared);
     let completedFloor=floor;
@@ -1410,11 +1527,14 @@ function finish(){
     let heroHtml=soloMode
       ?`<div class=hero><article class=active><img src="${soloChar.svg}"><b>${soloChar.name} 단독 ${score}점</b></article></div>`
       :`<div class=hero><article><img src="${c1.svg}"><b>${c1.name} ${turnScores[0]}점</b></article><article><img src="${c2.svg}"><b>${c2.name} ${turnScores[1]}점</b></article></div>`;
-    let titleText=soloMode?(cleared?`🎉 ${soloChar.name} 단독 목표 달성!`:`🌟 멋진 ${soloChar.name} 단독 레이스!`):(cleared?`🎉 ${c1.name}·${c2.name} 공동 목표 달성!`:'🌟 멋진 협동 레이스!');
+    let titleText=isBossClear?'👑 보스 토벌 성공!':isBossFail?'👑 보스 도전 실패':(soloMode?(cleared?`🎉 ${soloChar.name} 단독 목표 달성!`:`🌟 멋진 ${soloChar.name} 단독 레이스!`):(cleared?`🎉 ${c1.name}·${c2.name} 공동 목표 달성!`:'🌟 멋진 협동 레이스!'));
+    let bossDescription=isBossClear?'보스 스테이지를 클리어했어요! 보스 보너스 조각이 지급됩니다.'
+      :isBossFail?'보스 스테이지 목표를 달성하지 못했어요. 위로 보상 조각이 지급됩니다.'
+      :'';
     let shardNote=soloMode
       ?`✨ ${soloChar.name} 별빛 조각 +${reward}개 · 누적 ${shards}개`
       :`✨ ${c1.name}·${c2.name} 각자 별빛 조각 +${reward}개 지급!`;
-    $('messageCard').innerHTML=`<h1>${titleText}</h1><p>${scoreSummary}<br>${shardNote}<br>${cleared?(completedFloor%400===0?'🏆 별빛 대모험 완료! 새로운 순환 세계로 출발해요!':completedFloor%100===0?'🌈 새로운 세계의 문이 열렸어요!':'🗝️ 코스 클리어! 다음 층이 열렸어요.'):'조금만 더 연습하면 다음 층에 갈 수 있어요.'}<br><br>현재 층: ${floor}층</p><button class="btn" id="again">다시 도전하기</button><button class="btn alt" id="close">마을로 돌아가기</button>`;
+    $('messageCard').innerHTML=`<h1>${titleText}</h1><p>${scoreSummary}<br>${bossDescription?bossDescription+'<br>':''}${shardNote}<br>${cleared?(completedFloor%400===0?'🏆 별빛 대모험 완료! 새로운 순환 세계로 출발해요!':completedFloor%100===0?'🌈 새로운 세계의 문이 열렸어요!':'🗝️ 코스 클리어! 다음 층이 열렸어요.'):'조금만 더 연습하면 다음 층에 갈 수 있어요.'}<br><br>현재 층: ${floor}층</p><button class="btn" id="again">다시 도전하기</button><button class="btn alt" id="close">마을로 돌아가기</button>`;
     $('messageCard').insertAdjacentHTML('afterbegin',`${heroHtml}<div class=teamtrack><i style="width:${Math.min(100,sum/goal*100)}%"></i></div>`);
     $('message').classList.remove('hidden');
     if(cleared){
@@ -2098,8 +2218,10 @@ function adminOpen(){
   adminWasRunning=state==='run';
   if(adminWasRunning){state='paused';cancelAnimationFrame(raf)}
   $('adminFloor').value=floor;$('adminGoal').value=adminGoal??0;$('adminTime').value=adminDuration;
+  if($('adminMode'))$('adminMode').value=adminMode;
+  if($('adminChar'))$('adminChar').value=String(adminChar);
   const admC=CHAR_META[sister]||CHAR_META[0];
-  $('adminInfo').textContent=`현재 ${floor}층 · ${soloMode?'단독·':'협동·'}${admC.name}(${admC.role}) · ${score}점`;
+  $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${CHAR_META[adminChar].name}(${CHAR_META[adminChar].role}) · ${score}점`;
   $('adminPanel').hidden=false;
   for(const k of ['adminSetScore','adminFinish','adminPowers'])$(k).disabled=!(adminTest&&state==='paused');
 }
@@ -2124,7 +2246,26 @@ secretTap($('hudLogo'));
 secretTap($('pauseTitle'));
 $('testBadge').onclick=adminOpen;$('adminClose').onclick=adminClose;
 $('adminFloors').querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{$('adminFloor').value=b.dataset.floor});
-$('adminGo').onclick=()=>{adminTest=true;floor=num('adminFloor',1,Number.MAX_SAFE_INTEGER,1);adminGoal=num('adminGoal',0,100000,0)||null;adminDuration=num('adminTime',5,120,40);shards=num('adminShards',0,100000,1000);$('adminPanel').hidden=true;$('testBadge').hidden=false;adminWasRunning=false;start()};
+function syncAdminGoLabel(){
+  const mode= $('adminMode')?$('adminMode').value:'coop';
+  const charIdx=$('adminChar')?clampCharIdx(Number($('adminChar').value)):0;
+  const c=CHAR_META[charIdx]||CHAR_META[0];
+  $('adminGo').textContent=`선택한 층 시작 (${mode==='solo'?'단독':'협동'}·${c.role==='엄마'?'엄마':c.role==='동생'?'동생':'언니'})`;
+}
+$('adminMode').onchange=()=>{syncAdminGoLabel();};
+$('adminChar').onchange=()=>{syncAdminGoLabel();};
+syncAdminGoLabel();
+$('adminGo').onclick=()=>{
+  adminTest=true;
+  adminMode=$('adminMode').value==='solo'?'solo':'coop';
+  adminChar=clampCharIdx(Number($('adminChar').value));
+  floor=num('adminFloor',1,Number.MAX_SAFE_INTEGER,1);
+  adminGoal=num('adminGoal',0,100000,0)||null;
+  adminDuration=num('adminTime',5,120,40);
+  shards=num('adminShards',0,100000,1000);
+  $('adminPanel').hidden=true;$('testBadge').hidden=false;adminWasRunning=false;
+  if(adminMode==='solo')startSolo();else start();
+};
 $('adminSetScore').onclick=()=>{if(adminTest&&state==='paused'){score=num('adminScore',0,100000,0);hud();adminClose()}};
 $('adminFinish').onclick=()=>{if(adminTest&&state==='paused'){score=num('adminScore',0,100000,0);$('adminPanel').hidden=true;$('pause').classList.add('hidden');adminWasRunning=false;cancelAnimationFrame(raf);finish()}};
 $('adminPowers').onclick=()=>{if(adminTest&&state==='paused'){magnet=8;shield=8;boost=6;hud();adminClose()}};

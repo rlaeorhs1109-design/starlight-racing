@@ -852,6 +852,16 @@ function lumiGeneralSpeedMultiplier(){
   if(soloMode)return ((typeof sister==='number'&&sister===1)||(typeof activeChar==='number'&&activeChar===1))?.85:1;
   return Array.isArray(coopTeam)&&coopTeam[coopTurn]===1?.85:1;
 }
+function currentRunnerChar(){
+  if(soloMode)return clampCharIdx(typeof sister==='number'?sister:activeChar);
+  return clampCharIdx(Array.isArray(coopTeam)&&coopTeam.length?coopTeam[coopTurn]??coopTeam[0]:0);
+}
+function runnerGeneralBaseSpeed(seasonSpeedMult,isBoss){
+  const runner=currentRunnerChar();
+  let speed=seasonSpeedMult+(runner===2?1:0);
+  if(runner===1&&!isBoss)speed*=.85;
+  return speed;
+}
 function buildCourse(f){
   const fs=getFloorState(f);
   const season=fs.seasonIndex,local=fs.localFloor,seed=(fs.floor*2654435761)>>>0,r=rng(seed);
@@ -1370,9 +1380,8 @@ function loop(now){
   camShake=Math.max(0,camShake-dt*2.4);
 
   const fsRun=getFloorState(floor);
-  const baseSpeed=fsRun.season.speedMult+(course&&course.blackGeneralBonus?course.blackGeneralBonus:0);
+  const baseSpeed=runnerGeneralBaseSpeed(fsRun.season.speedMult,!!(course&&course.bossStage));
   let speed=(boost>0?1.5:1)*(course&&course.bossStage?Math.max(1.7,baseSpeed*1.25):baseSpeed);
-  if(!(course&&course.bossStage))speed*=lumiGeneralSpeedMultiplier();
   if(slowUntil>elapsed)speed*=.65;
   travel+=dt*11*speed;
   musicTick();

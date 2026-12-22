@@ -94,7 +94,11 @@ canvas{width:100%;height:100%;display:block}
 @media(orientation:portrait){
   .hud{flex-direction:column;align-items:stretch;gap:5px;padding:7px 10px}
   .hud .logo{text-align:center;font-size:clamp(14px,3.6vw,19px);padding:0}
-  .hud .stats{justify-content:center;gap:4px}
+  .hud .stats{justify-content:center;gap:clamp(2px,1vw,4px)}
+  .hud .pill{font-size:clamp(9px,2.5vw,12px);padding:clamp(3px,1vw,5px) clamp(5px,1.8vw,8px)}
+  .controls{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+  .joy{width:clamp(82px,16vh,118px);height:clamp(82px,16vh,118px)}
+  .jump{width:clamp(68px,14vh,88px);height:clamp(68px,14vh,88px);font-size:clamp(14px,3.5vw,17px)}
 }
 
 .leftDock{position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:22px;background:#1a2448cc;border:2px solid #9ee8dc88;box-shadow:0 8px 24px #0b102988;backdrop-filter:blur(6px)}
@@ -105,6 +109,9 @@ canvas{width:100%;height:100%;display:block}
 .launchBigBtn{cursor:pointer;border:3px solid #fff6c2;border-radius:22px;padding:13px 28px;background:linear-gradient(180deg,#ffea92,#f39d42);color:#47243f;font-size:clamp(15px,2vw,21px);font-weight:1000;box-shadow:0 7px 0 #9e4b36,0 14px 28px #0d082699;white-space:nowrap}
 .launchBigBtn:active{transform:translateY(4px);box-shadow:0 3px 0 #9e4b36}
 .lobbySubPill{background:#182144d8;border:1px solid #ffe8a288;border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800;color:#ffeeb8;max-width:100%;text-align:center;line-height:1.35}
+.lobbyRulesTag{align-self:center;border:1px solid #ffe8a288;border-radius:999px;padding:2px 8px;background:#182144cc;color:#ffeeb8;font-size:10px;font-weight:900;cursor:pointer}
+.pausePrimary,.pauseSecondary{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pausePrimary{margin-bottom:8px}
 #shop.sideShop{justify-content:flex-end;align-items:center;background:linear-gradient(90deg,transparent 0%,#100a2a14 48%,#100a2a99 100%);padding:14px}
 #shop.sideShop .card{width:min(440px,48vw);max-height:90vh;margin-right:max(8px,env(safe-area-inset-right));background:linear-gradient(155deg,#253868f0,#472d78f0);backdrop-filter:blur(10px);padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 #shop.sideShop .card h1{font-size:clamp(18px,2.2vw,24px);margin:0;text-align:left}
@@ -296,6 +303,7 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
     <button class="dockBtn" id="dockNew" type="button"><b>🔄</b><span>새 게임</span></button>
   </nav>
   <div class="lobbyLaunchBar" id="lobbyLaunchBar">
+    <button class="lobbyRulesTag" id="lobbyRulesTag" type="button">규칙·캐릭터 안내</button>
     <div class="lobbyProfileStrip" id="lobbyProfileStrip" role="group" aria-label="프로필 전환">
       <button class="lobbyProfBtn active" data-lobby-char="0" type="button">👑 포롱</button>
       <button class="lobbyProfBtn" data-lobby-char="1" type="button">🌸 루미</button>
@@ -372,9 +380,21 @@ body.lobby-mode .controls,body.lobby-mode #pauseOpen,body.lobby-mode .progress,b
     <div class="card">
       <h1 id="pauseTitle">⏸ 잠깐 쉬어가기</h1>
       <p>준비되면 다시 달려요!</p>
-      <button class="btn" id="resume">계속하기</button>
-      <button class="btn alt" id="towerMapPause">탑 지도</button>
-      <button class="btn alt" id="restart">이번 도전 다시하기</button>
+      <div class="pausePrimary"><button class="btn" id="resume">계속하기</button></div>
+      <div class="pauseSecondary">
+        <button class="btn alt" id="towerMapPause">탑 지도</button>
+        <button class="btn alt" id="restart">이번 도전 다시하기</button>
+        <button class="btn ghost" id="pauseLobby" type="button">로비로가기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="rulesModal" aria-hidden="true">
+    <div class="card">
+      <h1>규칙 안내</h1>
+      <p>코인 목표 달성 후 결승선을 통과하세요. 장애물은 점프하거나 피하고, 충돌 후에는 잠시 둔화돼요.</p>
+      <p><b>👑 언니 포롱 + 🌸 동생 루미</b>는 협동 교대로 도전해요.</p>
+      <button class="btn" id="rulesClose" type="button">확인</button>
     </div>
   </div>
 
@@ -918,6 +938,7 @@ function updateProj(){
     fxCanvas.width=targetW;fxCanvas.height=targetH;
   }
   let baseFov=Math.max(Math.PI/3,2*Math.atan(Math.tan(Math.PI/6)*1.65/Math.max(.6,targetW/targetH)));
+  if(targetH>targetW)baseFov*=1.08;
   let fov=baseFov+camBoost*0.24;
   proj=persp(fov,targetW/targetH,.1,110);
 }
@@ -1581,6 +1602,19 @@ $('soloStart').onclick=startSolo;
 $('pauseOpen').onclick=()=>{if(state==='run'||state==='countdown'){clearTimeout(cdTimer);$('countdown').classList.add('hidden');state='paused';cancelAnimationFrame(raf);$('pause').classList.remove('hidden')}};
 $('resume').onclick=()=>{if(state==='paused'){state='run';last=performance.now();raf=requestAnimationFrame(loop);$('pause').classList.add('hidden')}};
 $('restart').onclick=()=>begin();
+$('pauseLobby').onclick=()=>{
+  storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister)}));
+  clearTimeout(cdTimer);
+  cancelAnimationFrame(raf);
+  $('pause').classList.add('hidden');
+  state='intro';playerX=0;
+  syncLobbyVisibility(true);
+  hud();
+  world(idleAnimClock||0);
+};
+$('lobbyRulesTag').onclick=()=>{$('rulesModal').classList.remove('hidden');$('rulesModal').setAttribute('aria-hidden','false')};
+$('rulesClose').onclick=()=>{$('rulesModal').classList.add('hidden');$('rulesModal').setAttribute('aria-hidden','true')};
+$('rulesModal').addEventListener('click',e=>{if(e.target===$('rulesModal')){$('rulesModal').classList.add('hidden');$('rulesModal').setAttribute('aria-hidden','true')}});
 
 function joyDown(e){if(state!=='run'&&state!=='countdown')return;e.preventDefault();joyPid=e.pointerId;joyRect=$('joy').getBoundingClientRect();$('joy').setPointerCapture(joyPid);joyMove(e)}
 function joyMove(e){

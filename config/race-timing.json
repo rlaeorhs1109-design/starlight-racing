@@ -1,0 +1,10 @@
+{
+  "normalRoundSec": 30,
+  "duelSec": 40,
+  "bossDungeonSec": 60,
+  "bossTargetDistanceM": 2500,
+  "waveAverageDistanceM": 120,
+  "waveDistanceTolerancePercent": 25,
+  "minimumWarningSec": 0.6,
+  "transitionToastShortSec": 3.5
+}

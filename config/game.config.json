@@ -3,6 +3,19 @@
   "title": "STARLIGHT RACING · 별빛 무한의 탑",
   "maxDpr": 1.35,
   "defaultDurationSec": 40,
+  "raceModes": {
+    "normalSec": 30,
+    "duelSec": { "min": 35, "max": 45 },
+    "bossSec": 60,
+    "bossTrackLengthM": 2500,
+    "bossGateName": "30층 관문"
+  },
+  "boss": {
+    "fixedDifficulty": 1.25,
+    "cycleFloors": 10,
+    "safeStartSec": 2.5,
+    "intervalSec": 10
+  },
   "parentPinTaps": 5,
   "storageKeys": {
     "floor": "star_final_floor",

@@ -1290,13 +1290,17 @@ function hud(){
   }
 }
 
-let cdTimer=0;
+let cdTimer=0,runLoopToken=0;
 function startCountdown(){
+  const token=++runLoopToken;
+  clearTimeout(cdTimer);
+  cancelAnimationFrame(raf);
   state='countdown';
   let step=3;
   const cd=$('countdown');
   cd.classList.remove('hidden');
   function tick(){
+    if(token!==runLoopToken)return;
     if(state!=='countdown'){cd.classList.add('hidden');return;}
     if(step>0){
       cd.innerHTML=`<span>${step}</span>`;
@@ -1307,8 +1311,9 @@ function startCountdown(){
       cd.innerHTML=`<span>출발!</span>`;
       tone(1046,.22,'triangle',.055);
       cdTimer=setTimeout(()=>{
+        if(token!==runLoopToken)return;
         cd.classList.add('hidden');
-        if(state==='countdown'){state='run';last=performance.now();}
+        if(state==='countdown'){state='run';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(ts=>loop(ts,token));}
           },Math.max(250,Math.min(420,RACE_TIMING.transitionToastShortSec*100)));
     }
   }
@@ -1316,14 +1321,28 @@ function startCountdown(){
 }
 
 function begin(){
+  runLoopToken++;
   clearTimeout(cdTimer);
+  cancelAnimationFrame(raf);
+  if(finishTapeTimer){clearTimeout(finishTapeTimer);finishTapeTimer=0;}
+  const tape=$('marathonTapeCut');
+  if(tape)tape.classList.remove('show');
   magnet=0;camBoost=0;camShake=0;endClip='';
   course=buildCourse(floor);
   duration=adminTest?adminDuration:(course&&course.bossStage?RACE_TIMING.bossDungeonSec:(soloMode?RACE_TIMING.duelSec:RACE_TIMING.normalRoundSec));
   waveIndex=0;travel=0;sparkleUntil=0;coinBurst=[];
   lastClip='';landEnd=0;wasJump=false;
-  score=0;elapsed=0;spawnClock=0;items=[];
+  score=0;elapsed=0;spawnClock=0;
+  if(Array.isArray(items)){
+    items.forEach(i=>{
+      if(i&&['laser','moving','jaywalk','popup','jumpbarrier','trapbox','longjumpgate','moving_rock'].includes(i.kind)){
+        i.done=false;obstacleItemPool.push(i);
+      }
+    });
+  }
+  items=[];
   playerX=joySteer=keySteer=jumpT=jumpBuf=shield=boost=hitLock=0;
+  drawYOffset=0;
   roundCollisions=0;
   slowUntil=0;spinUntil=0;invulnerableUntil=0;
   coinStack=0;coinStackSpeed=0;
@@ -1339,7 +1358,7 @@ if(course&&course.bossStage){
   }
   last=performance.now();
   cancelAnimationFrame(raf);
-  raf=requestAnimationFrame(loop);
+  raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
 }
 function start(){
   chime();
@@ -1484,7 +1503,8 @@ function collide(it){
 }
 
 let idleAnimClock=0;
-function loop(now){
+function loop(now,token=runLoopToken){
+  if(token!==runLoopToken)return;
   if(state!=='run'&&state!=='countdown'&&state!=='between'&&state!=='intro')return;
   let dt=Math.min(.05,(now-last)/1000);
   last=now;
@@ -1494,7 +1514,7 @@ function loop(now){
     camShake=Math.max(0,camShake-dt*2.5);
     world(idleAnimClock);
     renderSpeedLines();
-    raf=requestAnimationFrame(loop);
+    raf=requestAnimationFrame(ts=>loop(ts,token));
     return;
   }
   elapsed+=dt;spawnClock+=dt;
@@ -1556,7 +1576,7 @@ function loop(now){
   renderSpeedLines();
   hud();
   if(elapsed>=duration){finish();return}
-  raf=requestAnimationFrame(loop);
+  raf=requestAnimationFrame(ts=>loop(ts,token));
 }
 
 const BLACK_PORTRAIT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -1720,24 +1740,25 @@ function finishFinalize(){
     $('again').textContent=cleared?'다음 층 출발!':'다시 도전하기';
     if(isBossClear&&$('bossEquip')){
       $('bossEquip').onclick=()=>{
-        const items=getShopItems();
-        const part=items.find(it=>it&&it.id!=null);
-        if(!part)return;
+        const rewardItem=getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length);
+        if(!rewardItem)return;
         for(const cid of (soloMode?[sister]:coopTeam)){
           const p=getProfile(cid);
-          p.owned=normalizeIdList([...(p.owned||[]),part.id]);
-          p.equipped=normalizeIdList([...(p.equipped||[]).filter(id=>findShopItem(id)?.slot!==findShopItem(part.id)?.slot),part.id]);
+          p.owned=normalizeIdList([...(p.owned||[]),rewardItem.id]);
+          p.equipped=normalizeIdList([...(p.equipped||[]).filter(id=>findShopItem(id)?.slot!==rewardItem.slot),rewardItem.id]);
           saveProfile(cid,p);
         }
         $('bossEquip').textContent='✓ 즉시 장착 완료';
         $('bossEquip').disabled=true;
       };
     }
-    $('again').onclick=cleared?()=>towerAscend(completedFloor,floor,replayFn):()=>{
-      if(confirm('다음 층으로 라운드 진행 하시겠습니까? (일반 등반 계속)')){
-        floor=Math.min(Number.MAX_SAFE_INTEGER,floor+1);towerAscend(completedFloor,floor,replayFn);
-      }else replayFn();
-    };
+    $('again').onclick=cleared
+      ?()=>towerAscend(completedFloor,floor,replayFn)
+      :()=>{
+          clearTimeout(cdTimer);
+          cancelAnimationFrame(raf);
+          replayFn();
+        };
     $('close').onclick=()=>{
       $('message').classList.add('hidden');
       state='intro';soloMode=false;playerX=0;
@@ -1748,19 +1769,19 @@ function finishFinalize(){
       hud();
       last=performance.now();
       cancelAnimationFrame(raf);
-      raf=requestAnimationFrame(loop);
+      raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
     };
   }
   hud();
   last=performance.now();
   cancelAnimationFrame(raf);
-  raf=requestAnimationFrame(loop);
+  raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
 }
 
 $('start').onclick=start;
 $('soloStart').onclick=startSolo;
 $('pauseOpen').onclick=()=>{if(state==='run'||state==='countdown'){clearTimeout(cdTimer);$('countdown').classList.add('hidden');state='paused';cancelAnimationFrame(raf);$('pause').classList.remove('hidden')}};
-$('resume').onclick=()=>{if(state==='paused'){state='run';last=performance.now();raf=requestAnimationFrame(loop);$('pause').classList.add('hidden')}};
+$('resume').onclick=()=>{if(state==='paused'){state='run';last=performance.now();raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));$('pause').classList.add('hidden')}};
 $('restart').onclick=()=>begin();
 $('pauseLobby').onclick=()=>{
   storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister)}));
@@ -2356,7 +2377,7 @@ function closeShopDrawer(){
   }else if(state==='paused'&&$('pause').classList.contains('hidden')){
     state='run';
     last=performance.now();
-    raf=requestAnimationFrame(loop);
+    raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
   }
 }
 $('shopOpen').onclick=openShopDrawer;
@@ -2422,7 +2443,7 @@ $('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터:
 world(0);
 last=performance.now();
 cancelAnimationFrame(raf);
-raf=requestAnimationFrame(loop);
+raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
 
 const originalSet=storage.setItem.bind(storage),originalGet=storage.getItem.bind(storage),testStore=new Map();
 storage.setItem=(k,v)=>{if(adminTest)testStore.set(k,String(v));else originalSet(k,v)};
@@ -2441,7 +2462,7 @@ function adminOpen(){
 }
 function adminClose(){
   $('adminPanel').hidden=true;
-  if(adminWasRunning&&state==='paused'){state='run';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+  if(adminWasRunning&&state==='paused'){state='run';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(ts=>loop(ts,runLoopToken))}
   adminWasRunning=false;
 }
 function num(id,min,max,def){let n=Number($(id).value);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.floor(n))):def}

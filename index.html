@@ -863,7 +863,13 @@ function rigDraw(x,t,sn,mountSpec){
 }
 
 let adminTest=false,adminGoal=null,adminDuration=40,adminMode='coop',adminChar=0;
-function goalPoints(){const base=adminGoal??(240+course.local*2+course.difficulty*15);return course&&course.bossStage?Math.round(base*1.25):base}
+function goalPoints(){
+  if(adminGoal!=null)return adminGoal;
+  const base=240+course.local*2+course.difficulty*15;
+  if(course&&course.bossStage)return Math.round(base*1.25);
+  const aiMult=(course&&Number.isFinite(course.aiDifficulty))?course.aiDifficulty:1;
+  return Math.round(base*aiMult);
+}
 let magnet=0,state='intro',sister=0,soloMode=false,coopTurn=0,coopTeam=[0,1],turnScores=[0,0],score=0,elapsed=0,duration=40;
 let playerX=0,joySteer=0,keySteer=0,jumpT=0,jumpBuf=0,shield=0,boost=0,hitLock=0,spawnClock=0,items=[];
 let floor=1,shards=0;
@@ -935,16 +941,17 @@ function buildCourse(f){
   const bossDifficulty=1.25;
   const bossSpeedMult=runnerGeneralBaseSpeed(fs.season.speedMult,false)*bossDifficulty;
   const blackBonus=!isBossStage&&blackGeneralBonus()?1:0;
+  const ai=aiDifficultyForNextRound();
   let waves=[];
   for(let i=0;i<42;i++){
-    let lane=(r()*2-1)*3.3,kind=r()<(.12+local*.0015)?'mush':r()<.12?'shield':r()<.10?'boost':r()<.16?'star':'coin';
+    const aiMushRate=isBossStage?1:Math.max(.75,Math.min(1.35,ai.aiDifficulty));
+    let lane=(r()*2-1)*3.3,kind=r()<((.12+local*.0015)*aiMushRate)?'mush':r()<.12?'shield':r()<.10?'boost':r()<.16?'star':'coin';
     if(i%7===6)kind='mush';else if(i%11===3)kind='chest';else if(i%9===2)kind='magnet';
     waves.push({lane,kind,delay:.48+r()*.42,altLane:(r()*2-1)*3.3});
   }
   const baseDifficulty=Math.min(1,(fs.floor-1)/400+local/100*.35);
-  const ai=aiDifficultyForNextRound();
   const difficulty=isBossStage?bossDifficulty:Math.max(.75,baseDifficulty+blackBonus+(ai.aiDifficulty-1)*.35);
-  const specialChance=isBossStage?.5:.12+difficulty*.12;
+  const specialChance=isBossStage?.5:Math.max(.08,Math.min(.32,(.12+difficulty*.12)*Math.max(.75,Math.min(1.35,ai.aiDifficulty))));
   let lastSpecial=-99;
   for(let i=5;i<waves.length;i++){
     if(i-lastSpecial<6)continue;
@@ -964,7 +971,7 @@ function buildCourse(f){
   const curveAmp=Math.min(5.8,2.2+local*0.032)*(r()<.5?-1:1);
   const curveFreq=0.036+r()*0.014;
   const rockSpeed=1.55+difficulty*.95;
-  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),vehicleId:fs.season.vehicleId,speedMult:isBossStage?bossSpeedMult:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.25:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
+  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),aiDifficulty:isBossStage?1:ai.aiDifficulty,vehicleId:fs.season.vehicleId,speedMult:isBossStage?bossSpeedMult:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.25:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
 }
 let travel=0;
 function trackInnerWidth(){const railCenterX=4.32,railWidth=.23;return Math.max(0,(railCenterX-railWidth/2)*2)}

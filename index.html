@@ -1158,27 +1158,69 @@ function world(t){
     part(BOX,gx,4.5,gate,11,.55,.7,pal.edge);part(STAR,gx,5.1,gate,.65,.65,.65,gold);
   }
 
+  const MUSH_COLORS={
+    mush:[1,.22,.43],laser:[1,.18,.28],moving:[.98,.38,.18],jaywalk:[.95,.72,.25],
+    popup:[.24,.76,.95],jumpbarrier:[.95,.28,.48],trapbox:[.58,.32,.88],
+    longjumpgate:[.90,.24,.44],moving_rock:[.42,.52,.72]
+  };
+  function drawMushroomSilhouette(x,z,kind,t,opts={}){
+    const cap=opts.capColor||MUSH_COLORS[kind]||[1,.22,.43];
+    const spot=opts.spotColor||[1,.96,.92];
+    const isJump=kind==='jumpbarrier'||kind==='longjumpgate';
+    const sx=opts.sx??(isJump?1.85:1);
+    const sy=opts.sy??(isJump?.68:1.12);
+    const sz=opts.sz??(isJump?1.05:1);
+    part(SP,x,.34*sy,z,.24*sx,.34*sy,.24*sz,[1,.89,.71]);
+    part(SP,x,.67*sy,z,.62*sx,.30*sy,.56*sz,cap);
+    const dotY=.84*sy,dotZ=z-.42*sz;
+    part(SP,x-.19*sx,dotY,dotZ,.13*sx,.13*sy,.12*sz,spot);
+    part(SP,x+.19*sx,dotY,dotZ,.13*sx,.13*sy,.12*sz,spot);
+    if(isJump&&!opts.noBar)part(BOX,x,.06,z,Math.min(7.6,2.8*sx),.06,.34,[1,.86,.28]);
+    else if(opts.ring)part(STAR,x,.18,z,.30,.30,.20,[1,.32,.42],t*3);
+  }
+  function drawJumpMushroomRow(z,kind,t){
+    const innerHalf=4.32-.23*.5;
+    const capHalfW=.62*.92*.5;
+    const spanHalf=innerHalf-capHalfW;
+    const count=9;
+    const capColor=MUSH_COLORS[kind]||[.95,.28,.48];
+    const centerX=courseShift(z);
+    const ang=Math.atan2(courseShift(z+1)-courseShift(z-1),2);
+    part(BOX,centerX,.06,z,innerHalf*2,.06,.34,[1,.86,.28],ang);
+    for(let i=0;i<count;i++){
+      const ratio=count===1?0:(i/(count-1))*2-1;
+      const x=centerX+ratio*spanHalf;
+      drawMushroomSilhouette(x,z,kind,t,{capColor,sx:.92,sy:.72,sz:.92,ring:false,noBar:true});
+    }
+  }
+
   for(const it of items){
     let z=it.z,x=it.x+courseShift(it.z);
-    if(it.kind==='mush'){part(SP,x,.34,z,.22,.34,.22,[1,.89,.71]);part(SP,x,.67,z,.55,.29,.5,[1,.22,.43]);part(SP,x-.17,.87,z-.12,.09,.09,.08,[1,1,1]);part(SP,x+.17,.87,z-.12,.09,.09,.08,[1,1,1])}
-    else if(it.kind==='laser'){part(BOX,x,1.15,z,6.15,.12,.22,[1,.18,.28]);part(BOX,x,1.15,z,.16,1.45,.16,[.45,.92,1]);}
-    else if(it.kind==='moving'){const mx=x+Math.sin(t*2.1+z*.08)*3.0;for(let sx of [-3.15,0,3.15])part(BOX,x+sx,.08,z,.07,.10,1.35,[1,.68,.18]);part(BOX,mx,.72,z,1.55,1.25,1.55,[.98,.38,.18]);part(BOX,mx,1.28,z,2.75,.22,.22,[1,.78,.35]);}
-    else if(it.kind==='jaywalk'){for(let side of [-1,0,1])part(BOX,x+side*.98,1.25,z+Math.sin(t*4+side)*.22,.76,1.95,.76,[.95,.72,.25]);}
-    else if(it.kind==='popup'){const py=.25+Math.max(0,Math.sin(t*3+z))*1.2;part(BOX,x,py,z,1.62,1.25,1.62,[.35,.78,.95]);part(BOX,x,.09,z-1.5,3.2,.08,.12,[1,.68,.18]);}
-    else if(it.kind==='jumpbarrier'){part(BOX,x,.58,z,2.75,.90,.55,[.95,.28,.48]);part(BOX,x,.10,z-1.55,8.0,.08,.12,[1,.86,.28]);}
-    else if(it.kind==='trapbox'){part(SP,x,.60,z,.95,.95,.95,[.42,.29,.62]);part(BOX,x,.12,z,2.2,.10,2.2,[1,.18,.24]);for(let side of [-1,1])part(STAR,x+side*1.1,.18,z,.25,.25,.25,[1,.22,.22],t*3);}
-    else if(it.kind==='longjumpgate'){
-      const innerWidth=trackInnerWidth(),gateInnerHalf=innerWidth/2;
-      part(BOX,courseShift(z),.46,z,innerWidth,.92,.38,[.95,.28,.48]);
-      for(let sx of [-gateInnerHalf+.18,gateInnerHalf-.18])part(BOX,courseShift(z)+sx,.46,z-.22,.18,1.55,.18,[1,.82,.35]);
-      part(BOX,courseShift(z),.10,z-1.55,innerWidth,.08,.12,[1,.86,.28]);
+    if(it.kind==='mush'){drawMushroomSilhouette(x,z,'mush',t);}
+    else if(it.kind==='laser'){drawMushroomSilhouette(x,z,'laser',t,{ring:true});part(STAR,x,.18,z,.38,.38,.22,[1,.32,.42],t*3);}
+    else if(it.kind==='moving'){const mx=x+Math.sin(t*2.1+z*.08)*3.0;for(let sx of [-3.15,0,3.15])part(BOX,mx+sx,.08,z,.07,.10,1.35,[1,.68,.18]);drawMushroomSilhouette(mx,z,'moving',t,{ring:true});}
+    else if(it.kind==='jaywalk'){
+      const innerHalf=4.32-.23*.5;
+      const count=9;
+      const ang=Math.atan2(courseShift(z+1)-courseShift(z-1),2);
+      const centerX=courseShift(z);
+      for(let i=0;i<count;i++){
+        const ratio=(i/(count-1))*2-1;
+        const xx=centerX+ratio*(innerHalf-.28);
+        drawMushroomSilhouette(xx,z+Math.sin(t*4+i)*.22,'jaywalk',t,{ring:false});
+      }
+      part(BOX,centerX,.04,z,innerHalf*2,.055,.18,[.95,.72,.25],ang);
     }
+    else if(it.kind==='popup'){const py=.25+Math.max(0,Math.sin(t*3+z))*1.2;drawMushroomSilhouette(x,z,'popup',t,{ring:false,sy:1.18});part(BOX,x,.06,z-1.5,3.2,.08,.12,[1,.68,.18]);}
+    else if(it.kind==='jumpbarrier'){drawJumpMushroomRow(z,'jumpbarrier',t);}
+    else if(it.kind==='trapbox'){drawMushroomSilhouette(x,z,'trapbox',t,{ring:true});part(STAR,x,.18,z,.38,.38,.22,[1,.32,.42],t*3);}
+    else if(it.kind==='longjumpgate'){drawJumpMushroomRow(z,'longjumpgate',t);}
     else if(it.kind==='moving_rock'){
       const rockRange=(trackInnerWidth()/2)*.78;
       const rockSpeed=course&&course.rockSpeed?course.rockSpeed:1.55;
       const rockX=courseShift(z)+Math.max(-rockRange,Math.min(rockRange,Math.sin(t*rockSpeed+z*.08)*rockRange));
       for(let sx=-rockRange;sx<=rockRange;sx+=rockRange/2)part(BOX,courseShift(z)+sx,.09,z,.06,.10,1.15,[1,.68,.18]);
-      part(SP,rockX,.62,z,.72,.72,.72,[.38,.39,.45]);
+      drawMushroomSilhouette(rockX,z,'moving_rock',t,{ring:true});
     }
     else if(it.kind==='coin'){part(SP,x,.95,z,.32,.32,.105,[1,.65,.08],t*2);part(STAR,x,.95,z,.20,.20,.20,[1,.96,.48],t*2)}
     else if(it.kind==='star'){part(STAR,x,1,z,.42,.42,.42,[1,.91,.28],t*2)}
@@ -1448,27 +1490,18 @@ let sparkleUntil=0,coinBurst=[];
 function collide(it){
   const hitKinds=['laser','moving','jaywalk','popup','jumpbarrier','trapbox','longjumpgate','moving_rock','mush'];
   if(hitKinds.includes(it.kind))roundCollisions++;
-  if(['laser','moving','jaywalk','popup','jumpbarrier','trapbox'].includes(it.kind)){
-    if(it.kind==='jumpbarrier'&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
+  const obstacles=['laser','moving','jaywalk','popup','jumpbarrier','trapbox','longjumpgate','moving_rock'];
+  if(obstacles.includes(it.kind)){
+    if((it.kind==='jumpbarrier'||it.kind==='longjumpgate')&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
+    if(shield>0){shield=0;camShake=.35;invulnerableUntil=elapsed+.8;toast('보호막이 지켜줬어!');return;}
     if(elapsed<invulnerableUntil)return;
     coinStack=0;coinStackSpeed=0;
-    invulnerableUntil=elapsed+1.8;slowUntil=elapsed+.65;spinUntil=elapsed+.45;hitLock=.45;camShake=.75;
+    invulnerableUntil=elapsed+1.4;slowUntil=elapsed+.75;spinUntil=elapsed+.5;hitLock=.5;camShake=.85;
     for(let j=0;j<12;j++){let a=j*2.39996;coinBurst.push({t:elapsed,x:playerX,vx:Math.cos(a)*(1.15+j%3*.28),vz:Math.sin(a)*1.25,vy:3.8+j%4*.42,coin:j%3!==0});}
-    const c=CHAR_META[soloMode?sister:(coopTeam[coopTurn]??sister)]||CHAR_META[0];
-    const bubble=$('characterBubble');
-    if(bubble){bubble.textContent=`${c.emoji} ${c.name} 아이쿠!`;bubble.classList.add('show');clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),850);}
-    chime(true);
-    return;
-  }
-  if(it.kind==='longjumpgate'||it.kind==='moving_rock'){
-    if(it.kind==='longjumpgate'&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
-    if(elapsed<invulnerableUntil)return;
-    coinStack=0;coinStackSpeed=0;
-    invulnerableUntil=elapsed+1.8;slowUntil=elapsed+.65;spinUntil=elapsed+.45;hitLock=.45;camShake=.75;
-    for(let j=0;j<12;j++){
-      let a=j*2.39996;
-      coinBurst.push({t:elapsed,x:playerX,vx:Math.cos(a)*(1.15+j%3*.28),vz:Math.sin(a)*1.25,vy:3.8+j%4*.42,coin:j%3!==0});
-    }
+    if(it.kind==='trapbox'){score=Math.max(0,score-30);toast('함정 상자! -30점');}
+    else if(it.kind==='jaywalk'){score=Math.max(0,score-10);toast('횡단 버섯! -10점');}
+    else if(['moving','laser','popup'].includes(it.kind)){score=Math.max(0,score-10);}
+    hud();
     const c=CHAR_META[soloMode?sister:(coopTeam[coopTurn]??sister)]||CHAR_META[0];
     const bubble=$('characterBubble');
     if(bubble){bubble.textContent=`${c.emoji} ${c.name} 아이쿠!`;bubble.classList.add('show');clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),850);}
@@ -1547,7 +1580,7 @@ function loop(now,token=runLoopToken){
   for(let it of items){
     it.z+=dt*(11*speed);
     if(magnet>0&&['coin','star'].includes(it.kind)&&it.z>-11)it.x+=(playerX-it.x)*Math.min(1,dt*9);
-    if(it.kind==='longjumpgate'&&!it.done&&it.z>-.2&&it.z<1.4){
+    if(it.kind==='longjumpgate'&&!it.done&&it.z>-.35&&it.z<1.45){
       it.done=true;
       collide(it);
       continue;
@@ -1559,7 +1592,7 @@ function loop(now,token=runLoopToken){
           return courseShift(it.z)+Math.max(-range,Math.min(range,Math.sin(elapsed*speed+it.z*.08)*range));
         })()
       :it.x+courseShift(it.z);
-    if(!it.done&&it.z>-.2&&it.z<1.4&&Math.abs(collisionX-playerX-courseShift(.5))<1.05){
+    if(!it.done&&it.z>-.35&&it.z<1.45&&Math.abs(collisionX-playerX-courseShift(.5))<1.05){
       it.done=true;collide(it);
     }
   }
@@ -2385,9 +2418,6 @@ $('dockShop').onclick=openShopDrawer;
 $('shopClose').onclick=closeShopDrawer;
 if($('shopCloseTop'))$('shopCloseTop').onclick=closeShopDrawer;
 $('shop').addEventListener('click',e=>{if(e.target===$('shop'))closeShopDrawer();});
-
-$('start').onclick=start;
-$('soloStart').onclick=startSolo;
 
 applyActiveProfileToRuntime();
 course=buildCourse(floor);

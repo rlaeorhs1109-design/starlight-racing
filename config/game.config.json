@@ -349,16 +349,44 @@
       "autoLiteMaxCores": 4
     },
     "porong": {
-      "runner": "./assets/models/PORONG_RUN_M29_04.glb",
-      "kickboard": "./assets/models/PORONG_SCOOTER_M29_04.glb",
-      "bicycle": "./assets/models/PORONG_BIKE_M29_04.glb",
-      "kart": "./assets/models/PORONG_KART_M29_04.glb"
+      "runner": "./assets/models/PORONG_M30_GAME.glb",
+      "kickboard": "./assets/models/PORONG_SCOOTER_M30_GAME.glb",
+      "bicycle": "./assets/models/PORONG_BIKE_M30_GAME.glb",
+      "kart": "./assets/models/PORONG_KART_M30_GAME.glb"
+    },
+    "porongLod": {
+      "game": {
+        "runner": "./assets/models/PORONG_M30_GAME.glb",
+        "kickboard": "./assets/models/PORONG_SCOOTER_M30_GAME.glb",
+        "bicycle": "./assets/models/PORONG_BIKE_M30_GAME.glb",
+        "kart": "./assets/models/PORONG_KART_M30_GAME.glb"
+      },
+      "lite": {
+        "runner": "./assets/models/PORONG_M30_LITE.glb",
+        "kickboard": "./assets/models/PORONG_SCOOTER_M30_LITE.glb",
+        "bicycle": "./assets/models/PORONG_BIKE_M30_LITE.glb",
+        "kart": "./assets/models/PORONG_KART_M30_LITE.glb"
+      }
     },
     "lumi": {
-      "runner": "./assets/models/LUMI_RUN_M29_04.glb",
-      "kickboard": "./assets/models/LUMI_SCOOTER_M29_04.glb",
-      "bicycle": "./assets/models/LUMI_BIKE_M29_04.glb",
-      "kart": "./assets/models/LUMI_KART_M29_04.glb"
+      "runner": "./assets/models/LUMI_M30_GAME.glb",
+      "kickboard": "./assets/models/LUMI_SCOOTER_M30_GAME.glb",
+      "bicycle": "./assets/models/LUMI_BIKE_M30_GAME.glb",
+      "kart": "./assets/models/LUMI_KART_M30_GAME.glb"
+    },
+    "lumiLod": {
+      "game": {
+        "runner": "./assets/models/LUMI_M30_GAME.glb",
+        "kickboard": "./assets/models/LUMI_SCOOTER_M30_GAME.glb",
+        "bicycle": "./assets/models/LUMI_BIKE_M30_GAME.glb",
+        "kart": "./assets/models/LUMI_KART_M30_GAME.glb"
+      },
+      "lite": {
+        "runner": "./assets/models/LUMI_M30_LITE.glb",
+        "kickboard": "./assets/models/LUMI_SCOOTER_M30_LITE.glb",
+        "bicycle": "./assets/models/LUMI_BIKE_M30_LITE.glb",
+        "kart": "./assets/models/LUMI_KART_M30_LITE.glb"
+      }
     },
     "black": {
       "runner": "./assets/models/BLACK_RUN_M30_GAME.glb",
@@ -394,6 +422,9 @@
     { "id": "porong_black", "label": "포롱(언니) + 블랙(엄마)", "members": [0, 2] },
     { "id": "lumi_black", "label": "루미(동생) + 블랙(엄마)", "members": [1, 2] }
   ],
+  "firebase": {
+    "databaseURL": "https://our-fridge-170a1-default-rtdb.asia-southeast1.firebasedatabase.app"
+  },
   "ui": {
     "lobbyStartButtonLabel": "🚀 게임속으로 출발",
     "hideDuplicateButtonsInLaunchModal": true,

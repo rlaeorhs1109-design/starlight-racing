@@ -22,6 +22,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#15102e;col
 #game[data-world="1"]{background:linear-gradient(#c88ce7,#ffe0ed 62%,#f7b7d2)}
 #game[data-world="2"]{background:linear-gradient(#438cd9,#b8edff 65%,#f6fbff)}
 #game[data-world="3"]{background:radial-gradient(ellipse at 75% 25%,#6557a1,#17274e 55%,#10132e)}
+#game[data-boss="1"]{background:radial-gradient(ellipse at 50% 18%,#ff7a59 0%,#7a1f5c 34%,#1c0c36 72%,#0b061a 100%)!important}
+#duelHud{position:absolute;z-index:7;top:calc(var(--hud-h,64px) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;background:#161d42e8;border:2px solid #ffdf8c;color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 18px #0a061e88;pointer-events:none;white-space:nowrap}
+.syncCodeBox{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:14px;background:#10183acc;border:2px solid #ffe485;color:#ffeeb0;font-size:20px;font-weight:1000;letter-spacing:.14em;margin:6px 0}
+.syncInput{width:min(240px,80%);padding:10px 12px;border-radius:12px;border:2px solid #9ee8dc88;background:#10183acc;color:#fff;font-size:16px;font-weight:900;text-align:center;letter-spacing:.1em;text-transform:uppercase;margin:6px 0}
+.duelGateBanner{background:#ffffff18;border:1px solid #ffe8a266;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45}
 canvas{width:100%;height:100%;display:block}
 #speedFx{position:absolute;inset:0;pointer-events:none;z-index:4}
 .hud{position:absolute;z-index:6;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(110deg,#263761ed,#49346aed);border:2px solid #fff8;border-radius:18px;box-shadow:0 4px 0 #17274766;pointer-events:none}
@@ -306,6 +311,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
   <div class="footGaugeBottom"><i id="footGaugeBottom"></i></div>
   <div class="marathonTapeCut" id="marathonTapeCut"><i></i></div>
   <div id="glbLoadingPill" class="hidden" aria-live="polite"></div>
+  <div id="duelHud" class="hidden" aria-live="polite"></div>
   <div id="powerStatus"></div>
   <div id="countdown" class="hidden"></div>
   <div class="controls">
@@ -317,8 +323,10 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
   
   <nav class="leftDock" id="leftDock" aria-label="메인 메뉴">
     <button class="dockBtn" id="dockTower" type="button"><b>🏰</b><span>무한의 탑</span></button>
+    <button class="dockBtn" id="dockDuel" type="button"><b>⚔️</b><span>1:1 대결</span></button>
     <button class="dockBtn" id="dockShop" type="button"><b>🎀</b><span>꾸미기 상점</span></button>
     <button class="dockBtn" id="dockMap" type="button"><b>🗺️</b><span>탑 지도</span></button>
+    <button class="dockBtn" id="dockSync" type="button"><b>☁️</b><span>동기화</span></button>
     <button class="dockBtn" id="dockNew" type="button"><b>🔄</b><span>새 게임</span></button>
   </nav>
   <div class="lobbyLaunchBar" id="lobbyLaunchBar">
@@ -432,6 +440,71 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
   </div>
 
   <div class="modal hidden" id="message"><div class="card" id="messageCard"></div></div>
+
+  <div class="modal hidden" id="bossRewardModal" aria-hidden="true">
+    <div class="card">
+      <h1>👑 보스 보상 획득!</h1>
+      <p id="bossRewardText" style="font-size:16px;font-weight:900;color:#ffeeb8"></p>
+      <p id="bossRewardSub" class="small"></p>
+      <div class="modalActions">
+        <button class="btn" id="bossRewardEquipBtn" type="button">바로 장착하기</button>
+        <button class="btn alt" id="bossRewardOkBtn" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="syncModal" aria-hidden="true">
+    <div class="card">
+      <h1>☁️ 3기기 하이브리드 동기화</h1>
+      <p class="small">포롱·루미·블랙의 라운드, 코인(조각), 대결 티켓, 해금 정보가 localStorage 우선 + Firebase RTDB 자동 동기화로 안전하게 보관돼요.</p>
+      <div class="syncCodeBox" id="syncCodeDisplay">------</div>
+      <div class="small" id="syncStatusText">상태: 로컬 자동 저장 활성</div>
+      <div class="modalActions">
+        <button class="btn alt" id="syncPushBtn" type="button">☁️ 지금 백업/동기화</button>
+        <button class="btn ghost" id="syncCopyBtn" type="button">📋 코드 복사</button>
+      </div>
+      <hr style="border:0;border-top:1px solid #ffffff2a;margin:12px 0">
+      <p class="small" style="margin:4px 0">다른 기기의 6~8자리 코드로 복구 (높은 라운드 우선 → 최신 updatedAt 병합)</p>
+      <input class="syncInput" id="syncRestoreInput" type="text" maxlength="8" placeholder="6~8자리 코드 입력" autocomplete="off">
+      <div class="modalActions">
+        <button class="btn" id="syncRestoreBtn" type="button">📥 코드로 복구하기</button>
+        <button class="btn ghost" id="syncCloseBtn" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="syncConfirmModal" aria-hidden="true">
+    <div class="card">
+      <h1>⚠️ 백업 데이터 덮어쓰기 확인</h1>
+      <p id="syncConfirmDesc"></p>
+      <div class="modalActions">
+        <button class="btn" id="syncConfirmYes" type="button">확인 · 병합 적용</button>
+        <button class="btn ghost" id="syncConfirmNo" type="button">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="duelModal" aria-hidden="true">
+    <div class="card">
+      <h1>⚔️ 1:1 온라인 대결</h1>
+      <div class="duelGateBanner" id="duelTicketBanner"></div>
+      <div class="modalActions">
+        <button class="btn" id="duelCreateRoomBtn" type="button">🎟️ 4자리 방 만들기 (티켓 1장)</button>
+      </div>
+      <div style="margin:8px 0">
+        <input class="syncInput" id="duelJoinInput" type="text" maxlength="4" placeholder="4자리 방 코드" inputmode="numeric" autocomplete="off" style="width:160px">
+        <button class="btn alt" id="duelJoinBtn" type="button">🚪 방 입장</button>
+      </div>
+      <hr style="border:0;border-top:1px solid #ffffff2a;margin:10px 0">
+      <p class="small" style="margin:4px 0">티켓이 없어도 협동·친선전·고스트 대전은 언제든 가능해요!</p>
+      <div class="modalActions">
+        <button class="btn alt" id="duelFriendlyBtn" type="button">🎀 친선전</button>
+        <button class="btn alt" id="duelGhostBtn" type="button">👻 고스트 대전</button>
+        <button class="btn ghost" id="duelGoCoopBtn" type="button">🤝 협동으로 티켓 모으기</button>
+        <button class="btn ghost" id="duelCloseBtn" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <section id="towerScene" hidden>
@@ -510,6 +583,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
 <script src="./config/config.fallback.js?v=m30_01_black_ai"></script>
 <script src="./assets/data/scenery_pack.js?v=m30_01_black_ai"></script>
 <script src="./assets/js/glb_slot_loader.js?v=m30_01_black_ai"></script>
+<script src="./assets/js/sync_duel.js?v=m30_01_black_ai"></script>
 <script>
 (()=>{'use strict';
 let persistentSave=true;
@@ -718,6 +792,7 @@ function getFloorState(f, charIdx) {
 const decode=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
 // GLB-only character renderer: legacy procedural/builtin 3D meshes & rig fallback completely removed.
 const glbSlots=window.StarlightGlbSlotManager?new window.StarlightGlbSlotManager(gl):null;
+const opponentGlbSlot=window.StarlightGlbSlotManager?new window.StarlightGlbSlotManager(gl):null;
 let lastRenderUsedGlb=false;
 function isExternalGlbEnabled(){return true;}
 function getModelCacheBuster(){
@@ -744,14 +819,15 @@ function getActiveLodTier(){
   if(saveData||(devMem>0&&devMem<=maxMem)||(isNarrowTouch&&cores>0&&cores<=maxCores))return 'lite';
   return pol.default==='lite'?'lite':'game';
 }
-function getExternalGlbUrl(charIdx,vehicleId){
+function getExternalGlbUrl(charIdx,vehicleId,forceTier=null){
   const m=GAME_CFG&&GAME_CFG.models;
   if(!m)return null;
   const key=getCharKey(charIdx);
   let entry=m[key];
-  if(key==='black'&&m.blackLod){
-    const tier=getActiveLodTier();
-    entry=m.blackLod[tier]||m.blackLod.game||entry;
+  const lodKey=key+'Lod';
+  if(m[lodKey]){
+    const tier=forceTier||getActiveLodTier();
+    entry=m[lodKey][tier]||m[lodKey].game||entry;
   }
   if(!entry)return null;
   const raw=(typeof entry==='string')?entry:(entry[vehicleId]||entry.runner||null);
@@ -929,7 +1005,8 @@ function currentRunnerChar(){
 }
 function runnerGeneralBaseSpeed(seasonSpeedMult,isBoss){
   const runner=currentRunnerChar();
-  let speed=seasonSpeedMult+(runner===2?1:0);
+  // 엄마(블랙)와 언니(포롱)는 동일 속도 유지, 루미(동생)는 일반 라운드 0.85배
+  let speed=seasonSpeedMult;
   if(runner===1&&!isBoss)speed*=.85;
   return speed;
 }
@@ -971,7 +1048,7 @@ function buildCourse(f){
   const curveAmp=Math.min(5.8,2.2+local*0.032)*(r()<.5?-1:1);
   const curveFreq=0.036+r()*0.014;
   const rockSpeed=1.55+difficulty*.95;
-  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),aiDifficulty:isBossStage?1:ai.aiDifficulty,vehicleId:fs.season.vehicleId,speedMult:isBossStage?bossSpeedMult:fs.season.speedMult+blackBonus,courseSpeedMultiplier:isBossStage?1.25:(1+blackBonus),curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
+  return{floor:fs.floor,cycle:fs.cycle,adventureNum:fs.adventureNum,season,local,seed,name,bossStage:isBossStage,bossDifficulty:isBossStage?bossDifficulty:null,difficulty:isBossStage?1.25:(1+Math.floor((local-1)/20)+blackBonus),aiDifficulty:isBossStage?1:ai.aiDifficulty,vehicleId:fs.season.vehicleId,speedMult:isBossStage?bossSpeedMult:fs.season.speedMult,courseSpeedMultiplier:isBossStage?1.25:1,curveAmp,curvePhase:r()*6.28,curveFreq,waves,randomDifficulty:difficulty,rockSpeed,blackGeneralBonus:isBossStage?0:blackBonus,targetCoins:ai.targetCoins};
 }
 let travel=0;
 function trackInnerWidth(){const railCenterX=4.32,railWidth=.23;return Math.max(0,(railCenterX-railWidth/2)*2)}
@@ -1076,9 +1153,17 @@ function world(t){
   const snWorld=fs.seasonIndex;
   const pal=fs.season.palette;
   const mount=fs.mount;
+  const isBossScene=!!(course&&course.bossStage);
   canvas.parentNode.dataset.world=snWorld;
+  canvas.parentNode.dataset.boss=isBossScene?'1':'0';
   gl.clearColor(0,0,0,0);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  if(isBossScene){
+    gl.uniform3f(loc.light,Math.sin(t*.8)*.35,.78,-.55);
+  }else{
+    gl.uniform3f(loc.light,-.4,.9,.35);
+  }
 
   let shakeX=camShake>0?Math.sin(t*55)*camShake*0.28:0;
   let shakeY=camShake>0?Math.cos(t*48)*camShake*0.18:0;
@@ -1101,6 +1186,17 @@ function world(t){
   }
 
   const white=[1,.96,.88],gold=[1,.79,.29];
+  const bossPulse=isBossScene?(.65+.35*Math.sin(t*4.2)):0;
+  const bossGlowEdge=[1,.34+.36*bossPulse,.48-.20*bossPulse];
+  const bossRoadTint=isBossScene?[.24,.12,.32]:null;
+  if(isBossScene){
+    // Boss skydome celestial rings & twin obsidian-gold pillars (zero extra GLB)
+    for(let i=0;i<7;i++){
+      let bx=(i-3)*11;
+      part(SP,bx,10.5+Math.sin(t*1.6+i)*1.1,-58,2.2,.55,1.2,[1,.42,.56]);
+      part(STAR,bx,13.2,-59,1.1,1.1,.4,gold,t*1.2+i);
+    }
+  }
   for(let i=0;i<9;i++){
     let x=(i-4)*9;
     part(SP,x,-1.1,-57,7,4.8+(i%3)*1.5,5,pal.leaf);
@@ -1123,11 +1219,11 @@ function world(t){
   for(let z=-48+travel%2;z<9;z+=2){
     let cx=courseShift(z),ang=Math.atan2(courseShift(z+1)-courseShift(z-1),2);
     let bridge=(snWorld<2&&Math.abs(z-river)<5.1);
-    let tint=bridge?[.65,.38,.23]:pal.road.map(v=>v*(Math.floor((z-travel)/2)%2===0?1:.95));
+    let tint=bridge?[.65,.38,.23]:(bossRoadTint?bossRoadTint.map(v=>v*(Math.floor((z-travel)/2)%2===0?1.12:.92)):pal.road.map(v=>v*(Math.floor((z-travel)/2)%2===0?1:.95)));
     part(BOX,cx,-.16,z,8.5,.32,2.12,tint,ang);
     for(let side of [-1,1]){
-      part(BOX,cx+side*4.32,.03,z,.23,.16,2.12,pal.edge,ang);
-      part(BOX,cx+side*4.62,.015,z,.35,.08,2.1,pal.leaf,ang);
+      part(BOX,cx+side*4.32,.03,z,.23,.16,2.12,isBossScene?bossGlowEdge:pal.edge,ang);
+      part(BOX,cx+side*4.62,.015,z,.35,.08,2.1,isBossScene?gold:pal.leaf,ang);
     }
     if(bridge){
       for(let side of [-1,1]){
@@ -1161,8 +1257,22 @@ function world(t){
   for(let i=0;i<5;i++){let z=-45+((i*13+travel)%65),cx=courseShift(z);for(let side of [-1,1]){part(BOX,cx+side*4.65,.45,z,.13,.9,.13,pal.edge);part(SP,cx+side*4.65,.96,z,.17,.17,.17,gold);}}
   let gate=-65+(travel%90),gx=courseShift(gate);
   if(gate<2){
-    for(let side of [-1,1]){part(BOX,gx+side*5.2,2.1,gate,.65,4.2,.8,pal.edge);part(SP,gx+side*5.2,4.3,gate,.65,.65,.65,gold);}
-    part(BOX,gx,4.5,gate,11,.55,.7,pal.edge);part(STAR,gx,5.1,gate,.65,.65,.65,gold);
+    if(isBossScene){
+      for(let side of [-1,1]){
+        part(BOX,gx+side*5.2,2.4,gate,.78,4.8,.9,[.22,.10,.34]);
+        part(BOX,gx+side*5.2,2.4,gate+.48,.22,4.4,.12,bossGlowEdge);
+        part(SP,gx+side*5.2,5.0,gate,.72,.72,.72,gold);
+      }
+      part(BOX,gx,4.9,gate,11.6,.72,.82,[.26,.11,.38]);
+      part(BOX,gx,4.9,gate+.44,10.8,.22,.14,gold);
+      // Boss gate crown emblem
+      part(STAR,gx,5.85,gate,.95,.95,.45,gold,t*1.8);
+      part(SP,gx-1.15,5.55,gate,.42,.42,.28,[1,.28,.48]);
+      part(SP,gx+1.15,5.55,gate,.42,.42,.28,[1,.28,.48]);
+    }else{
+      for(let side of [-1,1]){part(BOX,gx+side*5.2,2.1,gate,.65,4.2,.8,pal.edge);part(SP,gx+side*5.2,4.3,gate,.65,.65,.65,gold);}
+      part(BOX,gx,4.5,gate,11,.55,.7,pal.edge);part(STAR,gx,5.1,gate,.65,.65,.65,gold);
+    }
   }
 
   const MUSH_COLORS={
@@ -1250,6 +1360,25 @@ function world(t){
     }
   }
   drawYOffset=0;
+  // Phase C-2: Render 1:1 online duel opponent using LITE GLB (single material / lightweight draw)
+  if(duelMgr&&duelMgr.active&&state==='run'&&opponentGlbSlot){
+    const opp=duelMgr.opponent;
+    const oppRelZ=Math.max(-24,Math.min(4.2,0.5-(opp.travel-travel)*0.18));
+    const oppX=opp.x+courseShift(oppRelZ);
+    const oppY=opp.jumpT>0?Math.sin(opp.jumpT*Math.PI)*1.35:0;
+    const oppMount=getVehicleMountById(opp.vehicleId||mount.id,opp.charIdx);
+    const oppUrl=getExternalGlbUrl(opp.charIdx,oppMount.id,'lite');
+    if(oppUrl){
+      const oppScale=(oppMount.characterScale||1)*((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
+      const oppModel=composeMountMatrix(oppX,oppY+(oppMount.groundY||0),oppRelZ,Math.PI,oppMount.characterOffset,oppScale,0);
+      const oppClip=sn===0?'RunCycle':(oppMount.rideClip||'RunCycle');
+      const drewOpp=opponentGlbSlot.render(oppUrl,oppModel,proj,view,t,oppClip,true,{charIdx:opp.charIdx,vehicleId:oppMount.id});
+      gl.useProgram(prog);
+      if(!drewOpp){
+        part(SP,oppX,oppY+.85,oppRelZ,.48,.75,.48,opp.isGhost?[.62,.85,1]:[1,.55,.82]);
+      }
+    }
+  }
   if(boost>0){
     for(let i=0;i<7;i++){
       let f=(t*7+i/7)%1;
@@ -1301,9 +1430,22 @@ function hud(){
   if(course&&course.bossStage)$('courseName').textContent=(fs.localFloor===30?'30층 관문 · ':'')+'👑 보스 · 1.25배';
   $('turn').textContent=state==='intro'
     ?`${cMeta.emoji} 대기 · ${cMeta.name}(${cMeta.role})`
+    :(duelMgr&&duelMgr.active)
+    ?`⚔️ 1:1 대결 · ${cMeta.name}`
     :soloMode
     ?`${cMeta.emoji} 단독 · ${cMeta.name}(${cMeta.role})`
     :`${cMeta.emoji} 협동 ${coopTurn+1}P · ${cMeta.name}(${cMeta.role})`;
+  const duelHudEl=$('duelHud');
+  if(duelHudEl){
+    if(duelMgr&&duelMgr.active&&state!=='intro'){
+      duelHudEl.classList.remove('hidden');
+      const opp=duelMgr.opponent;
+      const tag=opp.isGhost?'👻 고스트 전환':(duelMgr.mode==='friendly'?'🎀 친선전':`🎟️ 방 ${duelMgr.roomCode}`);
+      duelHudEl.textContent=`${tag} · 나 ${score}점 vs ${opp.name} ${opp.score}점`;
+    }else{
+      duelHudEl.classList.add('hidden');
+    }
+  }
   $('bar').style.width=(elapsed/duration*100)+'%';
   $('goal').textContent=course?(soloMode?'단독 목표 ':'공동 목표 ')+(goalPoints())+'점':'';
   const coinGoal=Math.max(1,Math.ceil(goalPoints()/10));
@@ -1378,7 +1520,8 @@ function begin(){
   if(tape)tape.classList.remove('show');
   magnet=0;camBoost=0;camShake=0;endClip='';
   course=buildCourse(floor);
-  duration=adminTest?adminDuration:(course&&course.bossStage?RACE_TIMING.bossDungeonSec:(soloMode?RACE_TIMING.duelSec:RACE_TIMING.normalRoundSec));
+  const isDuelActive=!!(duelMgr&&duelMgr.active);
+  duration=adminTest?adminDuration:(isDuelActive?RACE_TIMING.duelSec:(course&&course.bossStage?RACE_TIMING.bossDungeonSec:(soloMode?RACE_TIMING.duelSec:RACE_TIMING.normalRoundSec)));
   waveIndex=0;travel=0;sparkleUntil=0;coinBurst=[];
   lastClip='';landEnd=0;wasJump=false;
   score=0;elapsed=0;spawnClock=0;
@@ -1499,15 +1642,18 @@ function collide(it){
   if(hitKinds.includes(it.kind))roundCollisions++;
   const obstacles=['laser','moving','jaywalk','popup','jumpbarrier','trapbox','longjumpgate','moving_rock'];
   if(obstacles.includes(it.kind)){
-    if((it.kind==='jumpbarrier'||it.kind==='longjumpgate')&&jumpT>.30&&jumpT<.92){score+=20;toast('멋진 점프! +20');return;}
+    if((it.kind==='jumpbarrier'||it.kind==='longjumpgate')&&jumpT>.35&&jumpT<.78){score+=20;toast('멋진 점프! +20');return;}
     if(shield>0){shield=0;camShake=.35;invulnerableUntil=elapsed+.8;toast('보호막이 지켜줬어!');return;}
     if(elapsed<invulnerableUntil)return;
     coinStack=0;coinStackSpeed=0;
     invulnerableUntil=elapsed+1.4;slowUntil=elapsed+.75;spinUntil=elapsed+.5;hitLock=.5;camShake=.85;
     for(let j=0;j<12;j++){let a=j*2.39996;coinBurst.push({t:elapsed,x:playerX,vx:Math.cos(a)*(1.15+j%3*.28),vz:Math.sin(a)*1.25,vy:3.8+j%4*.42,coin:j%3!==0});}
     if(it.kind==='trapbox'){score=Math.max(0,score-30);toast('함정 상자! -30점');}
-    else if(it.kind==='jaywalk'){score=Math.max(0,score-10);toast('횡단 버섯! -10점');}
-    else if(['moving','laser','popup'].includes(it.kind)){score=Math.max(0,score-10);}
+    else if(it.kind==='jaywalk'){score=Math.max(0,score-10);slowUntil=elapsed+.65;toast('횡단 버섯! -10점');}
+    else if(it.kind==='jumpbarrier'||it.kind==='longjumpgate'){score=Math.max(0,score-15);slowUntil=elapsed+.65;toast('점프 실패! -15점');}
+    else if(it.kind==='moving'||it.kind==='moving_rock'){score=Math.max(0,score-10);slowUntil=elapsed+.65;toast('이동 버섯! -10점');}
+    else if(it.kind==='popup'){score=Math.max(0,score-10);slowUntil=elapsed+.65;toast('깜짝 버섯! -10점');}
+    else if(it.kind==='laser'){score=Math.max(0,score-10);}
     hud();
     const c=CHAR_META[soloMode?sister:(coopTeam[coopTurn]??sister)]||CHAR_META[0];
     const bubble=$('characterBubble');
@@ -1612,6 +1758,10 @@ function loop(now,token=runLoopToken){
   const difficulty=course&&course.randomDifficulty?course.randomDifficulty:0;
   const waveGap=baseWaveGap*(1-difficulty*.18);
   if(spawnClock>waveGap){addItem();spawnClock=0}
+  if(duelMgr&&duelMgr.active){
+    duelMgr.pushLocalState({x:playerX,jumpT,score,travel,charIdx:currentDisplayChar(),vehicleId:fsRun.mount.id,finished:false});
+    duelMgr.step(dt,elapsed,travel,score,duration);
+  }
   world(elapsed);
   renderSpeedLines();
   hud();
@@ -1684,6 +1834,42 @@ function finish(){
 }
 function finishFinalize(){
   state='between';
+  if(duelMgr&&duelMgr.active){
+    const myChar=CHAR_META[currentDisplayChar()]||CHAR_META[0];
+    const fsDuel=getFloorState(floor,currentDisplayChar());
+    duelMgr.pushLocalState({x:playerX,jumpT,score,travel,charIdx:currentDisplayChar(),vehicleId:fsDuel.mount.id,finished:true});
+    const res=duelMgr.evaluateResult(score,true);
+    duelMgr.stop();
+    const prof=getProfile(activeChar);
+    const completedFloor=prof.floor;
+    const rewardShards=res.outcome==='win'?30:(res.outcome==='draw'?18:12);
+    prof.shards+=rewardShards;
+    // +1 floor cap on duel victory
+    if(res.floorReward>0)prof.floor=Math.min(Number.MAX_SAFE_INTEGER,prof.floor+Math.min(1,res.floorReward));
+    saveProfile(activeChar,prof);
+    floor=prof.floor;shards=prof.shards;
+    endClip=res.outcome==='win'?'GoalCeremony':(res.outcome==='draw'?'Victory':'Fail');
+    fanfare(res.outcome!=='lose');
+    const title=res.outcome==='win'?'🏆 1:1 대결 승리!':(res.outcome==='draw'?'🤝 1:1 대결 무승부!':'💪 1:1 대결 완주!');
+    const modeNote=res.wasGhostFallback?'(고스트/단독 전환 대결)':'(실시간 1:1 대결)';
+    const floorNote=res.floorReward>0?`🗝️ 승리 보상: +1층 상승 (${completedFloor}층 → ${floor}층 · +1층 상한 적용)`:`현재 층 유지: ${floor}층`;
+    $('messageCard').innerHTML=`<h1>${title}</h1><p>${modeNote}<br>${myChar.emoji} 나: <b>${res.myScore}</b>점 vs 상대: <b>${res.oppScore}</b>점<br>${floorNote}<br>✨ 별빛 조각 +${rewardShards}개</p><button class="btn" id="again">⚔️ 다시 대결하기</button><button class="btn alt" id="close">로비로 돌아가기</button>`;
+    $('message').classList.remove('hidden');
+    $('again').onclick=()=>{$('message').classList.add('hidden');openDuelModal();};
+    $('close').onclick=()=>{
+      $('message').classList.add('hidden');
+      state='intro';soloMode=false;playerX=0;
+      applyActiveProfileToRuntime();
+      course=buildCourse(floor);
+      syncActiveGlbSlot();
+      syncLobbyVisibility(true);
+      hud();
+      last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
+    };
+    hud();
+    last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
+    return;
+  }
   const curIdx=soloMode?0:coopTurn;
   turnScores[curIdx]=score;
   let sum=soloMode?score:(turnScores[0]+turnScores[1]);
@@ -1742,10 +1928,21 @@ function finishFinalize(){
     }else{
       const pair=getCoopPairObj(coopPairId);
       if(cleared)saveCoopFloor(pair.id,floor);
+      const ticketWinners=[];
       for(const cid of coopTeam){
         const p=getProfile(cid);
         p.shards+=reward;
+        if(cleared){
+          p.coopClears=(Number(p.coopClears)||0)+1;
+          if(p.coopClears%2===0){
+            p.duelTickets=(Number(p.duelTickets)||0)+1;
+            ticketWinners.push((CHAR_META[cid]||CHAR_META[0]).name);
+          }
+        }
         saveProfile(cid,p);
+      }
+      if(ticketWinners.length){
+        setTimeout(()=>toast(`🎟️ 협동 2층 클리어! ${ticketWinners.join('·')} 대결 티켓 +1 획득!`,3600),350);
       }
       shards=getProfile(sister).shards;
     }
@@ -1777,20 +1974,38 @@ function finishFinalize(){
       }
     }
     let replayFn=soloMode?startSolo:start;
-    $('again').textContent=cleared?'다음 층 출발!':'다시 도전하기';
+    $('again').textContent=isBossClear?'일반 등반 계속':(cleared?'다음 층 출발!':'다시 도전하기');
+    const grantBossRewardEquip=(btnEl)=>{
+      const rewardItem=getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length&&!hasCosmetic(owned,it.id))
+        ||getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length);
+      if(!rewardItem)return null;
+      for(const cid of (soloMode?[sister]:coopTeam)){
+        const p=getProfile(cid);
+        p.owned=normalizeIdList([...(p.owned||[]),rewardItem.id]);
+        p.equipped=normalizeIdList([...(p.equipped||[]).filter(id=>findShopItem(id)?.slot!==rewardItem.slot),rewardItem.id]);
+        saveProfile(cid,p);
+      }
+      applyActiveProfileToRuntime();
+      if(btnEl){btnEl.textContent='✓ 즉시 장착 완료';btnEl.disabled=true;}
+      toast(`${rewardItem.name} 장착 완료!`);
+      return rewardItem;
+    };
     if(isBossClear&&$('bossEquip')){
-      $('bossEquip').onclick=()=>{
-        const rewardItem=getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length);
-        if(!rewardItem)return;
-        for(const cid of (soloMode?[sister]:coopTeam)){
-          const p=getProfile(cid);
-          p.owned=normalizeIdList([...(p.owned||[]),rewardItem.id]);
-          p.equipped=normalizeIdList([...(p.equipped||[]).filter(id=>findShopItem(id)?.slot!==rewardItem.slot),rewardItem.id]);
-          saveProfile(cid,p);
-        }
-        $('bossEquip').textContent='✓ 즉시 장착 완료';
-        $('bossEquip').disabled=true;
-      };
+      $('bossEquip').onclick=()=>grantBossRewardEquip($('bossEquip'));
+    }
+    if(isBossClear){
+      const rewardItem=getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length&&!hasCosmetic(owned,it.id))
+        ||getShopItems().find(it=>it&&it.id!=null&&typeof it.slot==='string'&&it.slot.length);
+      if(rewardItem&&$('bossRewardModal')){
+        $('bossRewardText').textContent=`[${rewardItem.name}]를 받았습니다!`;
+        $('bossRewardSub').textContent=`${rewardItem.emoji||'✨'} ${rewardItem.desc||'보스 토벌 특별 파츠'} · 설계도 +1 · 탈것 쿠폰 +1`;
+        const eqBtn=$('bossRewardEquipBtn');
+        eqBtn.textContent='바로 장착하기';eqBtn.disabled=false;
+        eqBtn.onclick=()=>{grantBossRewardEquip(eqBtn);$('bossRewardModal').classList.add('hidden');$('bossRewardModal').setAttribute('aria-hidden','true');};
+        $('bossRewardOkBtn').onclick=()=>{$('bossRewardModal').classList.add('hidden');$('bossRewardModal').setAttribute('aria-hidden','true');};
+        $('bossRewardModal').classList.remove('hidden');
+        $('bossRewardModal').setAttribute('aria-hidden','false');
+      }
     }
     $('again').onclick=cleared
       ?()=>towerAscend(completedFloor,floor,replayFn)
@@ -1824,14 +2039,22 @@ $('pauseOpen').onclick=()=>{if(state==='run'||state==='countdown'){clearTimeout(
 $('resume').onclick=()=>{if(state==='paused'){state='run';last=performance.now();raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));$('pause').classList.add('hidden')}};
 $('restart').onclick=()=>begin();
 $('pauseLobby').onclick=()=>{
-  storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister)}));
+  if(duelMgr&&duelMgr.active)duelMgr.stop();
+  const curProf=getProfile(activeChar);
+  saveProfile(activeChar,curProf);
+  storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister),savedAt:Date.now()}));
   clearTimeout(cdTimer);
   cancelAnimationFrame(raf);
   $('pause').classList.add('hidden');
-  state='intro';playerX=0;
+  state='intro';soloMode=false;playerX=0;
+  applyActiveProfileToRuntime();
+  course=buildCourse(floor);
+  syncActiveGlbSlot();
   syncLobbyVisibility(true);
   hud();
   world(idleAnimClock||0);
+  last=performance.now();
+  raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
 };
 $('lobbyRulesTag').onclick=()=>{$('rulesModal').classList.remove('hidden');$('rulesModal').setAttribute('aria-hidden','false')};
 $('rulesClose').onclick=()=>{$('rulesModal').classList.add('hidden');$('rulesModal').setAttribute('aria-hidden','true')};
@@ -1921,16 +2144,20 @@ function getCoopPairObj(id){
 }
 function profileStorageKey(charIdx){return 'star_profile_'+getCharKey(charIdx);}
 function coopFloorStorageKey(pairId){return 'star_coop_'+pairId;}
+let syncMgr=null,duelMgr=null,pendingRestoreCode=null;
 function parseProfileRaw(raw){
   try{
     const d=JSON.parse(raw||'{}');
     const f=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(d.floor)||1)));
     const sh=Math.max(0,Math.floor(Number(d.shards)||0));
+    const dt=Math.max(0,Math.floor(Number(d.duelTickets)||0));
+    const cc=Math.max(0,Math.floor(Number(d.coopClears)||0));
     const ow=normalizeIdList(d.owned);
     const eq=Array.isArray(d.equipped)?normalizeIdList(d.equipped).filter(id=>hasCosmetic(ow,id)):[...ow];
-    return {floor:f,shards:sh,owned:ow,equipped:eq};
+    const ua=Number(d.updatedAt)||0;
+    return {floor:f,shards:sh,duelTickets:dt,coopClears:cc,owned:ow,equipped:eq,updatedAt:ua};
   }catch(e){
-    return {floor:1,shards:0,owned:[],equipped:[]};
+    return {floor:1,shards:0,duelTickets:0,coopClears:0,owned:[],equipped:[],updatedAt:0};
   }
 }
 function migrateLegacySaveOnce(){
@@ -1956,13 +2183,18 @@ function getProfile(charIdx){
 }
 function saveProfile(charIdx,prof){
   const c=clampCharIdx(charIdx);
+  const ownedNorm=normalizeIdList(prof.owned);
   const clean={
     floor:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(prof.floor)||1))),
     shards:Math.max(0,Math.floor(Number(prof.shards)||0)),
-    owned:normalizeIdList(prof.owned),
-    equipped:normalizeIdList(prof.equipped).filter(id=>hasCosmetic(normalizeIdList(prof.owned),id))
+    duelTickets:Math.max(0,Math.floor(Number(prof.duelTickets)||0)),
+    coopClears:Math.max(0,Math.floor(Number(prof.coopClears)||0)),
+    owned:ownedNorm,
+    equipped:normalizeIdList(prof.equipped).filter(id=>hasCosmetic(ownedNorm,id)),
+    updatedAt:Date.now()
   };
   storage.setItem(profileStorageKey(c),JSON.stringify(clean));
+  if(syncMgr&&!adminTest)syncMgr.pushToCloud().catch(()=>{});
   return clean;
 }
 function getCoopFloor(pairId){
@@ -1973,7 +2205,8 @@ function getCoopFloor(pairId){
 }
 function saveCoopFloor(pairId,f){
   const safe=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(f)||1)));
-  storage.setItem(coopFloorStorageKey(pairId),JSON.stringify({floor:safe}));
+  storage.setItem(coopFloorStorageKey(pairId),JSON.stringify({floor:safe,updatedAt:Date.now()}));
+  if(syncMgr&&!adminTest)syncMgr.pushToCloud().catch(()=>{});
   return safe;
 }
 window.__STARLIGHT_EXCHANGE_BLUEPRINTS__=()=>{
@@ -2287,10 +2520,16 @@ function renderShop(){
   const filtered=shopFilter==='all'?items:items.filter(it=>it.slot===shopFilter);
   const cMeta=CHAR_META[activeChar]||CHAR_META[0];
 
+  const bossRew=JSON.parse(storage.getItem('star_boss_rewards')||'{}');
+  const bpCount=Number(bossRew.blueprints)||0;
+  const vcCount=Number(bossRew.vehicleCoupons)||0;
   $('shopItems').innerHTML=
     `<div class="shopSummaryBar">`+
-      `<span>${cMeta.emoji} <b>${cMeta.name}</b> 보유: ✨ <b id="shopShardsCount">${shards}</b> ${currency} · 착용 <b>${equipped.length}</b>개</span>`+
-      `<button class="shopMiniBtn" id="shopUnequipAll" type="button" ${equipped.length?'':'disabled'}>모두 해제</button>`+
+      `<span>${cMeta.emoji} <b>${cMeta.name}</b> 보유: ✨ <b id="shopShardsCount">${shards}</b> ${currency} · 착용 <b>${equipped.length}</b>개 · 📐 설계도 <b>${bpCount}</b>/10 (쿠폰 ${vcCount})</span>`+
+      `<div style="display:flex;gap:4px">`+
+        `<button class="shopMiniBtn" id="shopExchangeBp" type="button" ${bpCount>=10?'':'disabled'}>설계도 10장→탈것</button>`+
+        `<button class="shopMiniBtn" id="shopUnequipAll" type="button" ${equipped.length?'':'disabled'}>모두 해제</button>`+
+      `</div>`+
     `</div>`+
     `<div class="shopPreviewBar">`+
       `<div class="shopPreviewGroup">`+
@@ -2333,6 +2572,12 @@ function renderShop(){
     $('shopSaveHint').textContent=`${cMeta.emoji} ${cMeta.name} 미리보기 · 총 ${items.length}종${persistentSave?' · 자동 저장':' · 임시 세션'}`;
   }
 
+  const bpBtn=$('shopExchangeBp');
+  if(bpBtn)bpBtn.onclick=()=>{
+    const r=window.__STARLIGHT_EXCHANGE_BLUEPRINTS__();
+    if(r.ok){toast(`🎉 설계도 10장 교환 완료! 탈것 쿠폰 ${r.vehicleCoupons}장 보유`);renderShop();}
+    else{toast(`설계도가 ${10-r.blueprints}장 더 필요해요!`);}
+  };
   const unequipAllBtn=$('shopUnequipAll');
   if(unequipAllBtn)unequipAllBtn.onclick=()=>{
     equipped=[];
@@ -2425,6 +2670,189 @@ $('dockShop').onclick=openShopDrawer;
 $('shopClose').onclick=closeShopDrawer;
 if($('shopCloseTop'))$('shopCloseTop').onclick=closeShopDrawer;
 $('shop').addEventListener('click',e=>{if(e.target===$('shop'))closeShopDrawer();});
+
+// Phase C-1 (3-Device Hybrid Sync) & Phase C-2 (Coop-Linked 1:1 Online Duel)
+if(window.StarlightSyncManager){
+  syncMgr=new window.StarlightSyncManager({
+    storage,
+    getDbUrl:()=>storage.getItem('star_rtdb_url')||(GAME_CFG&&GAME_CFG.firebase&&GAME_CFG.firebase.databaseURL)||'',
+    onMerged:()=>{
+      applyActiveProfileToRuntime();
+      refreshProfileCardStats();
+      syncLobbyVisibility(state==='intro'&&$('intro').classList.contains('hidden')&&!isShopOpen());
+      hud();
+    },
+    onStatus:(st)=>{
+      const el=$('syncStatusText');
+      if(el){
+        const ts=new Date(st.updatedAt||Date.now()).toLocaleTimeString('ko-KR');
+        let modeTxt='로컬에만 저장됨 (서버 미연결 — 다른 기기 복구 불가)';
+        if(st.mode==='rtdb')modeTxt=`Firebase RTDB 클라우드 동기화 완료 (HTTP ${st.httpStatus||200} · 다른 기기 복구 가능)`;
+        else if(st.mode==='local_unconfigured')modeTxt='로컬에만 저장됨 (Firebase RTDB 미설정 — 다른 기기 복구 불가)';
+        else if(st.mode==='local_offline')modeTxt='로컬에만 저장됨 (오프라인 — 다른 기기 복구 불가)';
+        else if(st.mode==='local_upload_failed')modeTxt=`로컬에만 저장됨 (서버 업로드 실패: ${st.reason||'오류'} — 다른 기기 복구 불가)`;
+        el.textContent=`상태: ${modeTxt} (${ts})`;
+      }
+    }
+  });
+}
+if(window.StarlightDuelManager){
+  duelMgr=new window.StarlightDuelManager({
+    storage,
+    getDbUrl:()=>storage.getItem('star_rtdb_url')||(GAME_CFG&&GAME_CFG.firebase&&GAME_CFG.firebase.databaseURL)||'',
+    onFallbackGhost:(reason)=>{
+      toast(reason==='offline'
+        ?'📡 오프라인 감지! 고스트/단독 대결로 자동 전환했어요.'
+        :'📡 상대 연결이 끊겨 고스트/단독 대결로 자동 전환했어요.',3800);
+      hud();
+    }
+  });
+}
+function openSyncModal(){
+  if(!syncMgr)return;
+  syncLobbyVisibility(false);
+  $('syncCodeDisplay').textContent=syncMgr.syncCode;
+  $('syncRestoreInput').value='';
+  $('syncModal').classList.remove('hidden');
+  $('syncModal').setAttribute('aria-hidden','false');
+  syncMgr.pushToCloud().catch(()=>{});
+}
+function closeSyncModal(){
+  $('syncModal').classList.add('hidden');
+  $('syncModal').setAttribute('aria-hidden','true');
+  if(state==='intro')syncLobbyVisibility(true);
+}
+if($('dockSync'))$('dockSync').onclick=openSyncModal;
+if($('syncCloseBtn'))$('syncCloseBtn').onclick=closeSyncModal;
+if($('syncModal'))$('syncModal').addEventListener('click',e=>{if(e.target===$('syncModal'))closeSyncModal();});
+if($('syncPushBtn'))$('syncPushBtn').onclick=async()=>{
+  if(!syncMgr)return;
+  const r=await syncMgr.pushToCloud();
+  toast(r.ok?`☁️ 클라우드 동기화 완료 (HTTP ${r.httpStatus||200}) · 코드: ${r.code}`:`⚠️ ${r.reason||'로컬에만 저장됨 (서버 업로드 실패)'}`,4200);
+};
+if($('syncCopyBtn'))$('syncCopyBtn').onclick=()=>{
+  if(!syncMgr)return;
+  if(navigator.clipboard)navigator.clipboard.writeText(syncMgr.syncCode).catch(()=>{});
+  toast(`📋 백업 코드 ${syncMgr.syncCode} 복사 완료!`);
+};
+if($('syncRestoreBtn'))$('syncRestoreBtn').onclick=async()=>{
+  if(!syncMgr)return;
+  const code=$('syncRestoreInput').value.trim().toUpperCase();
+  const res=await syncMgr.restoreFromCode(code,false);
+  if(!res.ok&&!res.needsConfirm){toast(res.reason||'코드를 확인해 주세요.');return;}
+  pendingRestoreCode=res.code;
+  const p=res.preview&&res.preview.profiles||{};
+  $('syncConfirmDesc').innerHTML=`코드 <b>${res.code}</b> 백업을 불러와 현재 기기와 병합/덮어쓰기할까요?<br><br>`+
+    `👑 포롱: ${p.porong?p.porong.floor:1}층 · ✨${p.porong?p.porong.shards:0} · 🎟️${p.porong?p.porong.duelTickets:0}<br>`+
+    `🌸 루미: ${p.lumi?p.lumi.floor:1}층 · ✨${p.lumi?p.lumi.shards:0} · 🎟️${p.lumi?p.lumi.duelTickets:0}<br>`+
+    `🖤 블랙: ${p.black?p.black.floor:1}층 · ✨${p.black?p.black.shards:0} · 🎟️${p.black?p.black.duelTickets:0}<br><br>`+
+    `<span class="small">(병합 규칙: 높은 라운드 우선 → 최신 updatedAt 반영)</span>`;
+  $('syncConfirmModal').classList.remove('hidden');
+  $('syncConfirmModal').setAttribute('aria-hidden','false');
+};
+if($('syncConfirmYes'))$('syncConfirmYes').onclick=async()=>{
+  $('syncConfirmModal').classList.add('hidden');
+  $('syncConfirmModal').setAttribute('aria-hidden','true');
+  if(!syncMgr||!pendingRestoreCode)return;
+  const res=await syncMgr.restoreFromCode(pendingRestoreCode,true);
+  pendingRestoreCode=null;
+  if(res.ok){
+    $('syncCodeDisplay').textContent=syncMgr.syncCode;
+    toast(`✅ 코드 ${res.code} 복구 및 병합 완료!`);
+    closeSyncModal();
+  }else{
+    toast(res.reason||'복구에 실패했어요.');
+  }
+};
+if($('syncConfirmNo'))$('syncConfirmNo').onclick=()=>{
+  pendingRestoreCode=null;
+  $('syncConfirmModal').classList.add('hidden');
+  $('syncConfirmModal').setAttribute('aria-hidden','true');
+};
+
+function startDuelRun(){
+  chime();
+  $('duelModal').classList.add('hidden');
+  $('duelModal').setAttribute('aria-hidden','true');
+  soloMode=true;coopTurn=0;sister=clampCharIdx(activeChar);turnScores=[0,0];
+  const prof=getProfile(sister);
+  floor=prof.floor;shards=prof.shards;owned=[...prof.owned];equipped=[...prof.equipped];
+  begin();
+  syncLobbyVisibility(false);
+}
+function openDuelModal(){
+  syncLobbyVisibility(false);
+  const prof=getProfile(activeChar);
+  const cMeta=CHAR_META[activeChar]||CHAR_META[0];
+  const t=Number(prof.duelTickets)||0;
+  const remainCoop=2-((Number(prof.coopClears)||0)%2);
+  $('duelTicketBanner').innerHTML=`${cMeta.emoji} <b>${cMeta.name}</b> 보유 대결 티켓: <b>🎟️ ${t}장</b><br>`+
+    (t>0?'4자리 방 코드를 만들어 1:1 온라인 대결을 시작할 수 있어요! (승리 시 +1층 상한)'
+      :`티켓이 없어요! 협동 모드에서 <b>${remainCoop}층</b> 더 클리어하면 티켓 +1을 받아요.`);
+  const createBtn=$('duelCreateRoomBtn');
+  createBtn.disabled=t<1;
+  createBtn.style.opacity=t<1?'0.48':'1';
+  $('duelJoinInput').value='';
+  $('duelModal').classList.remove('hidden');
+  $('duelModal').setAttribute('aria-hidden','false');
+}
+function closeDuelModal(){
+  $('duelModal').classList.add('hidden');
+  $('duelModal').setAttribute('aria-hidden','true');
+  if(state==='intro')syncLobbyVisibility(true);
+}
+if($('dockDuel'))$('dockDuel').onclick=openDuelModal;
+if($('duelCloseBtn'))$('duelCloseBtn').onclick=closeDuelModal;
+if($('duelModal'))$('duelModal').addEventListener('click',e=>{if(e.target===$('duelModal'))closeDuelModal();});
+if($('duelCreateRoomBtn'))$('duelCreateRoomBtn').onclick=()=>{
+  if(!duelMgr)return;
+  const prof=getProfile(activeChar);
+  const fsNow=getFloorState(prof.floor,activeChar);
+  const res=duelMgr.createRankedRoom(activeChar,prof.duelTickets,fsNow.mount.id);
+  if(!res.ok){toast(res.reason);return;}
+  prof.duelTickets=Math.max(0,(Number(prof.duelTickets)||0)-1);
+  saveProfile(activeChar,prof);
+  toast(`🎟️ 1:1 대결 방 생성! 방 코드: ${res.roomCode}`,3600);
+  startDuelRun();
+};
+if($('duelJoinBtn'))$('duelJoinBtn').onclick=()=>{
+  if(!duelMgr)return;
+  const prof=getProfile(activeChar);
+  const fsNow=getFloorState(prof.floor,activeChar);
+  const res=duelMgr.joinRoom($('duelJoinInput').value,activeChar,fsNow.mount.id,'ranked');
+  if(!res.ok){toast(res.reason);return;}
+  toast(`🚪 방 ${res.roomCode} 입장 완료!`);
+  startDuelRun();
+};
+if($('duelFriendlyBtn'))$('duelFriendlyBtn').onclick=()=>{
+  if(!duelMgr)return;
+  const prof=getProfile(activeChar);
+  const fsNow=getFloorState(prof.floor,activeChar);
+  duelMgr.startFriendlyOrGhost('friendly',activeChar,fsNow.mount.id);
+  toast('🎀 친선전 출발! (티켓 소모 없음)');
+  startDuelRun();
+};
+if($('duelGhostBtn'))$('duelGhostBtn').onclick=()=>{
+  if(!duelMgr)return;
+  const prof=getProfile(activeChar);
+  const fsNow=getFloorState(prof.floor,activeChar);
+  duelMgr.startFriendlyOrGhost('ghost',activeChar,fsNow.mount.id);
+  toast('👻 고스트 대전 출발!');
+  startDuelRun();
+};
+if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
+  closeDuelModal();
+  setPlayMode('coop');
+  openTowerModal();
+};
+window.__STARLIGHT_SYNC__=syncMgr;
+window.__STARLIGHT_DUEL__=duelMgr;
+window.__STARLIGHT_PROBE__={
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage))}),
+  setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;hud();},
+  triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
+  finishNow:()=>finishFinalize()
+};
 
 applyActiveProfileToRuntime();
 course=buildCourse(floor);

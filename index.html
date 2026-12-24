@@ -2877,8 +2877,10 @@ const duelSession={
   started:false
 };
 function getDuelDbBase(){
-  const raw=(GAME_CFG&&GAME_CFG.firebase&&GAME_CFG.firebase.databaseURL)||(duelMgr&&typeof duelMgr.getDbUrl==='function'?duelMgr.getDbUrl():'')||'';
-  const clean=String(raw).trim().replace(/\/+$/,'');
+  const cfgUrl=GAME_CFG&&GAME_CFG.firebase&&GAME_CFG.firebase.databaseURL?String(GAME_CFG.firebase.databaseURL).trim():'';
+  const mgrUrl=!cfgUrl&&duelMgr&&typeof duelMgr.getDbUrl==='function'?String(duelMgr.getDbUrl()||'').trim():'';
+  const raw=cfgUrl||mgrUrl;
+  const clean=raw.replace(/\/+$/,'');
   return /^https?:\/\//.test(clean)?clean:'';
 }
 function duelRoomUrl(code){
@@ -2890,9 +2892,11 @@ async function duelFetchJson(url,opts={}){
     const res=await fetch(url,{cache:'no-store',...opts});
     let data=null;
     try{data=await res.json();}catch(e){}
-    return {ok:res.ok,status:res.status,data};
+    if(!res.ok)console.warn('[duel-rtdb]',res.status,url);
+    return {ok:res.ok,status:res.status,data,url};
   }catch(e){
-    return {ok:false,status:0,data:null,error:e};
+    console.warn('[duel-rtdb]',0,url);
+    return {ok:false,status:0,data:null,url,error:e};
   }
 }
 function stopDuelLobbyWatch(){
@@ -3079,7 +3083,7 @@ if($('duelCreateRoomBtn'))$('duelCreateRoomBtn').onclick=async()=>{
   const url=duelRoomUrl(code);
   const res=await duelFetchJson(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   if(!res.ok){
-    toast(`⚠️ 방 생성 실패 (HTTP ${res.status||'오프라인'}). 네트워크를 확인해 주세요.`,3800);
+    toast(res.status===401?'RTDB 인증/권한 오류(401). DB 규칙 또는 URL을 확인해 주세요.':`⚠️ 방 생성 실패 (HTTP ${res.status||'오프라인'}). 네트워크를 확인해 주세요.`,4200);
     return;
   }
   resetDuelSessionState();
@@ -3109,7 +3113,11 @@ if($('duelJoinBtn'))$('duelJoinBtn').onclick=async()=>{
   }
   const url=duelRoomUrl(code);
   const chk=await duelFetchJson(url);
-  if(!chk.ok||!chk.data){
+  if(!chk.ok){
+    toast(chk.status===401?'RTDB 인증/권한 오류(401). DB 규칙 또는 URL을 확인해 주세요.':`⚠️ 방 조회 실패 (HTTP ${chk.status||'오프라인'}).`,4200);
+    return;
+  }
+  if(!chk.data){
     toast('❌ 존재하지 않는 방 코드예요.');
     return;
   }
@@ -3135,7 +3143,7 @@ if($('duelJoinBtn'))$('duelJoinBtn').onclick=async()=>{
     body:JSON.stringify({guest:{charIdx:activeChar,name:cMeta.name,vehicleId:fsNow.mount.id,joinedAt:Date.now()}})
   });
   if(!patch.ok){
-    toast(`⚠️ 방 입장 기록 실패 (HTTP ${patch.status||'오프라인'})`);
+    toast(patch.status===401?'RTDB 인증/권한 오류(401). DB 규칙 또는 URL을 확인해 주세요.':`⚠️ 방 입장 기록 실패 (HTTP ${patch.status||'오프라인'})`,4200);
     return;
   }
   resetDuelSessionState();

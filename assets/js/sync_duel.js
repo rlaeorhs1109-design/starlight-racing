@@ -6,6 +6,10 @@
 
   const SYNC_CODE_KEY = 'star_sync_code_v1';
   const SYNC_BACKUP_PREFIX = 'star_sync_backup_';
+  const CHAR_CODES_KEY = 'star_char_codes_v1';
+  const BOUND_CHAR_CODE_KEY = 'star_bound_char_code';
+  const BOUND_CHAR_KEY = 'star_bound_char_key';
+  const CHAR_SEEDED_KEY = 'star_char_seeded_v1';
   const SYNC_CHANNEL = 'starlight_sync_v1';
   const DUEL_CHANNEL = 'starlight_duel_v1';
   const CHAR_KEYS = ['porong', 'lumi', 'black'];
@@ -96,10 +100,10 @@
     const win = preferRemote ? b : a;
     const lose = preferRemote ? a : b;
     const mergedOwned = uniqIds([...win.owned, ...lose.owned]);
-    const mergedEquipped = win.equipped.filter(id => mergedOwned.some(o => String(o) === String(id)));
+    const mergedEquipped = uniqIds([...win.equipped, ...lose.equipped]).filter(id => mergedOwned.some(o => String(o) === String(id)));
     return {
       floor: Math.max(a.floor, b.floor),
-      shards: win.shards,
+      shards: Math.max(a.shards, b.shards),
       duelTickets: Math.max(win.duelTickets, lose.duelTickets),
       duelTicketDate: getKstDateKey(),
       coopClears: Math.max(a.coopClears, b.coopClears),
@@ -151,6 +155,10 @@
       this.onStatus = opts.onStatus || (() => {});
       this.deviceId = this._ensureDeviceId();
       this.syncCode = this._ensureSyncCode();
+      this.charCodes = this._loadCharCodes();
+      this.boundCharKey = this._loadBoundCharKey();
+      this.boundCode = normalizeBackupCode(this.storage.getItem(BOUND_CHAR_CODE_KEY) || '');
+      this.seeded = this.storage.getItem(CHAR_SEEDED_KEY) === '1' || CHAR_KEYS.every(k => /^[A-Z0-9]{6,8}$/.test(this.charCodes[k] || ''));
       this.lastSyncAt = 0;
       this.lastSyncMode = 'local';
       this._bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_CHANNEL) : null;
@@ -181,6 +189,234 @@
         this.storage.setItem(SYNC_CODE_KEY, code);
       }
       return code;
+    }
+
+    _loadCharCodes() {
+      const raw = safeParse(this.storage.getItem(CHAR_CODES_KEY), {});
+      const out = {};
+      for (const k of CHAR_KEYS) {
+        const c = normalizeBackupCode(raw && raw[k]);
+        if (/^[A-Z0-9]{6,8}$/.test(c)) out[k] = c;
+      }
+      return out;
+    }
+
+    _saveCharCodes(map) {
+      const clean = {};
+      for (const k of CHAR_KEYS) {
+        const c = normalizeBackupCode(map && map[k]);
+        if (/^[A-Z0-9]{6,8}$/.test(c)) clean[k] = c;
+      }
+      this.charCodes = clean;
+      this.storage.setItem(CHAR_CODES_KEY, JSON.stringify(clean));
+      return clean;
+    }
+
+    _loadBoundCharKey() {
+      const k = String(this.storage.getItem(BOUND_CHAR_KEY) || '').trim();
+      return CHAR_KEYS.includes(k) ? k : '';
+    }
+
+    _charMetaPath(charKey) {
+      return `starlight_sync/char_meta/${charKey}`;
+    }
+
+    _charCodePath(code) {
+      return `starlight_sync/char_codes/${normalizeBackupCode(code)}`;
+    }
+
+    _charDataPath(charKey) {
+      return `starlight_sync/char_data/${charKey}`;
+    }
+
+    async ensureFixedCharCodes() {
+      const codes = { ...this.charCodes };
+      const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+      for (const k of CHAR_KEYS) {
+        let code = normalizeBackupCode(codes[k] || '');
+        const metaCodeUrl = this._rtdbEndpoint(`${this._charMetaPath(k)}/code`);
+        if (online && metaCodeUrl) {
+          try {
+            const res = await fetch(metaCodeUrl, { cache: 'no-store' });
+            if (res.ok) {
+              const remoteCode = normalizeBackupCode(await res.json());
+              if (/^[A-Z0-9]{6,8}$/.test(remoteCode)) {
+                code = remoteCode;
+              }
+            }
+          } catch (_) {}
+        }
+        if (!/^[A-Z0-9]{6,8}$/.test(code)) {
+          code = generateCode(6);
+        }
+        codes[k] = code;
+        if (online && metaCodeUrl) {
+          const now = Date.now();
+          const codeUrl = this._rtdbEndpoint(this._charCodePath(code));
+          try {
+            await fetch(metaCodeUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(code)
+            });
+            if (codeUrl) {
+              await fetch(codeUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ charKey: k, createdAt: now })
+              });
+            }
+          } catch (_) {}
+        }
+      }
+      this._saveCharCodes(codes);
+      return { ...this.charCodes };
+    }
+
+    async syncCharacter(charKey) {
+      if (!CHAR_KEYS.includes(charKey)) return { ok: false, reason: 'invalid_char' };
+      const localProf = normalizeProfile(safeParse(this.storage.getItem('star_profile_' + charKey), {}));
+      const url = this._rtdbEndpoint(this._charDataPath(charKey));
+      if (!url) {
+        return { ok: false, mode: 'local_unconfigured', charKey, profile: localProf };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, mode: 'local_offline', charKey, profile: localProf };
+      }
+      let remoteProf = null;
+      try {
+        const gRes = await fetch(url, { cache: 'no-store' });
+        if (gRes.ok) {
+          const d = await gRes.json();
+          if (d && typeof d === 'object') remoteProf = d;
+        }
+      } catch (_) {}
+      const merged = remoteProf ? mergeProfile(localProf, remoteProf) : { ...localProf, updatedAt: Math.max(localProf.updatedAt, Date.now()) };
+      this.storage.setItem('star_profile_' + charKey, JSON.stringify(merged));
+      try {
+        const pRes = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged)
+        });
+        if (!pRes.ok) {
+          return { ok: false, mode: 'local_upload_failed', httpStatus: pRes.status, charKey, profile: merged };
+        }
+        this.lastSyncAt = Date.now();
+        this.lastSyncMode = 'rtdb';
+        this.onMerged(this.getLocalSnapshot());
+        return { ok: true, mode: 'rtdb', httpStatus: pRes.status, charKey, profile: merged };
+      } catch (err) {
+        return { ok: false, mode: 'local_upload_failed', httpStatus: 0, charKey, profile: merged, error: String(err) };
+      }
+    }
+
+    async seedAllFixedCharacters() {
+      const charCodes = await this.ensureFixedCharCodes();
+      const results = {};
+      let allOk = true;
+      for (const k of CHAR_KEYS) {
+        const r = await this.syncCharacter(k);
+        results[k] = r;
+        if (!r.ok) allOk = false;
+      }
+      const cloudRes = await this.pushToCloud();
+      if (allOk || cloudRes.ok) {
+        this.seeded = true;
+        this.storage.setItem(CHAR_SEEDED_KEY, '1');
+      }
+      this.lastSyncAt = Date.now();
+      return { ok: allOk && cloudRes.ok, charCodes, results, cloud: cloudRes, lastSyncAt: this.lastSyncAt };
+    }
+
+    async bindByCharCode(rawCode) {
+      const code = normalizeBackupCode(rawCode);
+      if (!/^[A-Z0-9]{6,8}$/.test(code)) return { ok: false, matched: false };
+      let charKey = '';
+      for (const k of CHAR_KEYS) {
+        if (normalizeBackupCode(this.charCodes[k] || '') === code) {
+          charKey = k;
+          break;
+        }
+      }
+      const codeUrl = this._rtdbEndpoint(this._charCodePath(code));
+      if (!charKey && codeUrl && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        try {
+          const res = await fetch(codeUrl, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && CHAR_KEYS.includes(data.charKey)) {
+              charKey = data.charKey;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!charKey) return { ok: false, matched: false };
+      this.boundCharKey = charKey;
+      this.boundCode = code;
+      this.storage.setItem(BOUND_CHAR_KEY, charKey);
+      this.storage.setItem(BOUND_CHAR_CODE_KEY, code);
+      this._saveCharCodes({ ...this.charCodes, [charKey]: code });
+      const syncRes = await this.syncCharacter(charKey);
+      return { ok: true, matched: true, boundCharKey: charKey, boundCode: code, syncRes };
+    }
+
+    async syncBoundOrActive(activeCharKey) {
+      const target = this.boundCharKey || (CHAR_KEYS.includes(activeCharKey) ? activeCharKey : '');
+      if (target) {
+        await this.syncCharacter(target);
+      }
+      return this.pushToCloud();
+    }
+
+    flushOnExit(activeCharKey) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+      const targets = this.boundCharKey
+        ? [this.boundCharKey]
+        : (CHAR_KEYS.includes(activeCharKey) ? [activeCharKey] : CHAR_KEYS);
+      let dispatched = false;
+      for (const k of targets) {
+        const url = this._rtdbEndpoint(this._charDataPath(k));
+        if (!url) continue;
+        const prof = normalizeProfile(safeParse(this.storage.getItem('star_profile_' + k), {}));
+        prof.updatedAt = Math.max(prof.updatedAt, Date.now());
+        this.storage.setItem('star_profile_' + k, JSON.stringify(prof));
+        try {
+          fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(prof),
+            keepalive: true
+          }).catch(() => {});
+          dispatched = true;
+        } catch (_) {}
+      }
+      const snapUrl = this._rtdbEndpoint(this._syncPath(this.syncCode));
+      if (snapUrl) {
+        const snap = this.getLocalSnapshot();
+        this.storage.setItem(SYNC_BACKUP_PREFIX + this.syncCode, JSON.stringify(snap));
+        try {
+          fetch(snapUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(snap),
+            keepalive: true
+          }).catch(() => {});
+          dispatched = true;
+        } catch (_) {}
+      }
+      if (dispatched) this.lastSyncAt = Date.now();
+      return dispatched;
+    }
+
+    getSyncMeta() {
+      return {
+        seeded: !!this.seeded,
+        charCodes: { ...this.charCodes },
+        boundCharKey: this.boundCharKey || '',
+        boundCode: this.boundCode || '',
+        lastSyncAt: this.lastSyncAt || 0
+      };
     }
 
     getLocalSnapshot() {
@@ -257,14 +493,13 @@
       if (!/^[A-Z0-9]{6,8}$/.test(code)) {
         return { ok: false, localSaved: false, mode: 'invalid_code', httpStatus: 0, reason: '코드는 6~8자리 영문/숫자여야 해요.' };
       }
-      const snap = this.getLocalSnapshot();
-      // Always mirror locally for same-device persistence
-      this.storage.setItem(SYNC_BACKUP_PREFIX + code, JSON.stringify(snap));
-      if (this._bc) {
-        try { this._bc.postMessage({ type: 'sync_push', deviceId: this.deviceId, code, snapshot: snap }); } catch (_) {}
-      }
+      let snap = this.getLocalSnapshot();
       const url = this._rtdbEndpoint(this._syncPath(code));
       if (!url) {
+        this.storage.setItem(SYNC_BACKUP_PREFIX + code, JSON.stringify(snap));
+        if (this._bc) {
+          try { this._bc.postMessage({ type: 'sync_push', deviceId: this.deviceId, code, snapshot: snap }); } catch (_) {}
+        }
         this.lastSyncMode = 'local_unconfigured';
         this.lastSyncAt = Date.now();
         const reason = 'Firebase RTDB URL 미설정';
@@ -280,6 +515,7 @@
         };
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        this.storage.setItem(SYNC_BACKUP_PREFIX + code, JSON.stringify(snap));
         this.lastSyncMode = 'local_offline';
         this.lastSyncAt = Date.now();
         const reason = '오프라인 상태';
@@ -295,6 +531,23 @@
         };
       }
       try {
+        // Pull -> Merge -> Local Save -> Push (prevent stale overwrite)
+        try {
+          const pullRes = await fetch(url, { cache: 'no-store' });
+          if (pullRes.ok) {
+            const remoteData = await pullRes.json();
+            if (remoteData && remoteData.profiles) {
+              snap = mergeSnapshots(snap, remoteData);
+              this.writeSnapshotToLocal(snap);
+              this.onMerged(snap);
+            }
+          }
+        } catch (_) {}
+        snap.updatedAt = Math.max(Number(snap.updatedAt) || 0, Date.now());
+        this.storage.setItem(SYNC_BACKUP_PREFIX + code, JSON.stringify(snap));
+        if (this._bc) {
+          try { this._bc.postMessage({ type: 'sync_push', deviceId: this.deviceId, code, snapshot: snap }); } catch (_) {}
+        }
         const res = await fetch(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -453,7 +706,8 @@
         syncCode: this.syncCode,
         lastSyncAt: this.lastSyncAt,
         lastSyncMode: this.lastSyncMode,
-        rtdbConfigured: !!this._rtdbEndpoint('ping')
+        rtdbConfigured: !!this._rtdbEndpoint('ping'),
+        syncMeta: this.getSyncMeta()
       };
     }
   }

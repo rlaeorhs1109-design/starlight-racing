@@ -458,8 +458,10 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
       <h1>☁️ 3기기 하이브리드 동기화</h1>
       <p class="small">포롱·루미·블랙의 라운드, 코인(조각), 대결 티켓, 해금 정보가 localStorage 우선 + Firebase RTDB 자동 동기화로 안전하게 보관돼요.</p>
       <div class="syncCodeBox" id="syncCodeDisplay">------</div>
+      <div class="small" id="syncCharCodesBox" style="margin:6px 0;line-height:1.5">캐릭터 고정 코드: 미발급</div>
       <div class="small" id="syncStatusText">상태: 로컬 자동 저장 활성</div>
       <div class="modalActions">
+        <button class="btn" id="syncSeedAllBtn" type="button">🌱 패드 기준 1회 전체 업로드</button>
         <button class="btn alt" id="syncPushBtn" type="button">☁️ 지금 백업/동기화</button>
         <button class="btn ghost" id="syncCopyBtn" type="button">📋 코드 복사</button>
       </div>
@@ -1926,6 +1928,7 @@ function finishFinalize(){
     const floorGain=isRankedDuel&&res.floorReward>0?Math.min(1,res.floorReward):0;
     if(floorGain>0)prof.floor=Math.min(Number.MAX_SAFE_INTEGER,prof.floor+floorGain);
     saveProfile(activeChar,prof);
+    if(!adminTest&&syncMgr)syncMgr.syncBoundOrActive(getCharKey(activeChar)).catch(()=>{});
     floor=prof.floor;shards=prof.shards;
     endClip=res.outcome==='win'?'GoalCeremony':(res.outcome==='draw'?'Victory':'Fail');
     fanfare(res.outcome!=='lose');
@@ -2106,6 +2109,7 @@ function finishFinalize(){
       raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
     };
   }
+  if(!adminTest&&syncMgr)syncMgr.syncBoundOrActive(getCharKey(activeChar)).catch(()=>{});
   hud();
   last=performance.now();
   cancelAnimationFrame(raf);
@@ -2122,6 +2126,7 @@ $('pauseLobby').onclick=()=>{
   resetDuelSessionState();
   const curProf=getProfile(activeChar);
   saveProfile(activeChar,curProf);
+  if(!adminTest&&syncMgr)syncMgr.syncBoundOrActive(getCharKey(activeChar)).catch(()=>{});
   storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister),savedAt:Date.now()}));
   clearTimeout(cdTimer);
   cancelAnimationFrame(raf);
@@ -2802,14 +2807,23 @@ if(window.StarlightDuelManager){
     }
   });
 }
+function renderSyncCharCodes(){
+  const box=$('syncCharCodesBox');
+  if(!box||!syncMgr)return;
+  const meta=syncMgr.getSyncMeta();
+  const c=meta.charCodes||{};
+  const boundTxt=meta.boundCharKey?` · 연결됨: ${meta.boundCharKey}(${meta.boundCode})`:'';
+  box.innerHTML=`👑 포롱: <b>${c.porong||'미발급'}</b> · 🌸 루미: <b>${c.lumi||'미발급'}</b> · 🖤 블랙: <b>${c.black||'미발급'}</b>${boundTxt}`;
+}
 function openSyncModal(){
   if(!syncMgr)return;
   syncLobbyVisibility(false);
   $('syncCodeDisplay').textContent=syncMgr.syncCode;
   $('syncRestoreInput').value='';
+  renderSyncCharCodes();
   $('syncModal').classList.remove('hidden');
   $('syncModal').setAttribute('aria-hidden','false');
-  syncMgr.pushToCloud().catch(()=>{});
+  syncMgr.syncBoundOrActive(getCharKey(activeChar)).then(renderSyncCharCodes).catch(()=>{});
 }
 function closeSyncModal(){
   $('syncModal').classList.add('hidden');
@@ -2819,9 +2833,16 @@ function closeSyncModal(){
 if($('dockSync'))$('dockSync').onclick=openSyncModal;
 if($('syncCloseBtn'))$('syncCloseBtn').onclick=closeSyncModal;
 if($('syncModal'))$('syncModal').addEventListener('click',e=>{if(e.target===$('syncModal'))closeSyncModal();});
+if($('syncSeedAllBtn'))$('syncSeedAllBtn').onclick=async()=>{
+  if(!syncMgr)return;
+  const r=await syncMgr.seedAllFixedCharacters();
+  renderSyncCharCodes();
+  toast(r.ok?`🌱 3캐릭터 고정 코드 업로드 완료! (포롱:${r.charCodes.porong} · 루미:${r.charCodes.lumi} · 블랙:${r.charCodes.black})`:'⚠️ 일부 캐릭터 업로드가 로컬에만 반영됐어요. 네트워크/RTDB를 확인해 주세요.',4500);
+};
 if($('syncPushBtn'))$('syncPushBtn').onclick=async()=>{
   if(!syncMgr)return;
-  const r=await syncMgr.pushToCloud();
+  const r=await syncMgr.syncBoundOrActive(getCharKey(activeChar));
+  renderSyncCharCodes();
   toast(r.ok?`☁️ 클라우드 동기화 완료 (HTTP ${r.httpStatus||200}) · 코드: ${r.code}`:`⚠️ ${r.reason||'로컬에만 저장됨 (서버 업로드 실패)'}`,4200);
 };
 if($('syncCopyBtn'))$('syncCopyBtn').onclick=()=>{
@@ -2832,6 +2853,14 @@ if($('syncCopyBtn'))$('syncCopyBtn').onclick=()=>{
 if($('syncRestoreBtn'))$('syncRestoreBtn').onclick=async()=>{
   if(!syncMgr)return;
   const code=$('syncRestoreInput').value.trim().toUpperCase();
+  const bound=await syncMgr.bindByCharCode(code);
+  if(bound&&bound.matched){
+    applyActiveProfileToRuntime();
+    renderSyncCharCodes();
+    hud();
+    toast(`🔗 캐릭터 고정 코드 연결 완료! (${bound.boundCharKey} · ${bound.boundCode})`,4200);
+    return;
+  }
   const res=await syncMgr.restoreFromCode(code,false);
   if(!res.ok&&!res.needsConfirm){toast(res.reason||'코드를 확인해 주세요.');return;}
   pendingRestoreCode=res.code;
@@ -3225,7 +3254,7 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()}}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0}}),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()
@@ -3239,7 +3268,14 @@ setSelectedChar(activeChar,false);
 setPlayMode(playMode);
 syncLobbyVisibility(true);
 hud();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='run'||state==='countdown'))$('pauseOpen').click()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(state==='run'||state==='countdown')$('pauseOpen').click();
+    if(!adminTest&&syncMgr)syncMgr.flushOnExit(getCharKey(activeChar));
+  }
+});
+window.addEventListener('pagehide',()=>{if(!adminTest&&syncMgr)syncMgr.flushOnExit(getCharKey(activeChar));});
+window.addEventListener('beforeunload',()=>{if(!adminTest&&syncMgr)syncMgr.flushOnExit(getCharKey(activeChar));});
 $('musicToggle').onclick=()=>{musicOn=!musicOn;storage.setItem('star_music',musicOn?'1':'0');$('musicToggle').textContent=musicOn?'♫':'♪ ×'};
 $('ttsToggle').textContent=ttsOn?'🔊 TTS 켜짐':'🔇 TTS';
 $('ttsToggle').onclick=()=>{ttsOn=!ttsOn;storage.setItem('star_tts',ttsOn?'1':'0');$('ttsToggle').textContent=ttsOn?'🔊 TTS 켜짐':'🔇 TTS'};

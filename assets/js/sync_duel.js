@@ -35,16 +35,28 @@
     return out;
   }
 
+  const DAILY_DUEL_TICKETS = 3;
+
+  function getKstDateKey(nowMs = Date.now()) {
+    return new Date(nowMs + 9 * 3600000).toISOString().slice(0, 10);
+  }
+
   function normalizeProfile(raw) {
     const d = raw && typeof raw === 'object' ? raw : {};
     const owned = uniqIds(d.owned);
     const equipped = Array.isArray(d.equipped)
       ? uniqIds(d.equipped).filter(id => owned.some(o => String(o) === String(id)))
       : [];
+    const todayKst = getKstDateKey();
+    const savedDate = typeof d.duelTicketDate === 'string' ? d.duelTicketDate.trim() : '';
+    const duelTickets = savedDate === todayKst
+      ? Math.max(0, Math.floor(Number(d.duelTickets) || 0))
+      : DAILY_DUEL_TICKETS;
     return {
       floor: Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(Number(d.floor) || 1))),
       shards: Math.max(0, Math.floor(Number(d.shards) || 0)),
-      duelTickets: Math.max(0, Math.floor(Number(d.duelTickets) || 0)),
+      duelTickets,
+      duelTicketDate: todayKst,
       coopClears: Math.max(0, Math.floor(Number(d.coopClears) || 0)),
       owned,
       equipped,
@@ -89,6 +101,7 @@
       floor: Math.max(a.floor, b.floor),
       shards: win.shards,
       duelTickets: Math.max(win.duelTickets, lose.duelTickets),
+      duelTicketDate: getKstDateKey(),
       coopClears: Math.max(a.coopClears, b.coopClears),
       owned: mergedOwned,
       equipped: mergedEquipped,
@@ -692,5 +705,5 @@
 
   window.StarlightSyncManager = StarlightSyncManager;
   window.StarlightDuelManager = StarlightDuelManager;
-  window.StarlightSyncMerge = { mergeProfile, mergeSnapshots };
+  window.StarlightSyncMerge = { mergeProfile, mergeSnapshots, getKstDateKey, DAILY_DUEL_TICKETS };
 })();

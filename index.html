@@ -206,8 +206,8 @@ canvas{width:100%;height:100%;display:block}
   .lobbyProfBtn{padding:4px 9px;font-size:11px}
   .lobbySubPill{font-size:11px;padding:5px 12px;border-radius:14px}
   .launchBigBtn{width:min(280px,84vw);padding:11px 18px;font-size:16px}
-  .leftDock{top:auto;left:50%;bottom:calc(var(--launch-h,148px) + max(12px,env(safe-area-inset-bottom)) + 10px);transform:translateX(-50%);flex-direction:row;flex-wrap:nowrap;justify-content:center;width:min(calc(100vw - 16px),440px);padding:6px;gap:5px;border-radius:18px}
-  .dockBtn{flex:1 1 0;min-width:0;padding:6px 4px;font-size:10px;border-radius:12px;gap:2px}
+  .leftDock{top:50%;bottom:auto;left:max(8px,env(safe-area-inset-left));transform:translateY(-50%);flex-direction:column;flex-wrap:nowrap;justify-content:center;width:auto;padding:6px;gap:6px;border-radius:18px}
+  .dockBtn{flex:0 0 auto;min-width:56px;padding:7px 6px;font-size:10px;border-radius:12px;gap:2px}
   .dockBtn b{font-size:14px}
   .dockBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   #shop.sideShop{align-items:flex-end;justify-content:center;background:linear-gradient(180deg,transparent 0%,#100a2a18 35%,#100a2ab8 100%);padding:10px}
@@ -532,20 +532,6 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
     <h2>⚙ 부모님 테스트 모드 (v1.6)</h2>
     <p>테스트 진행과 보상은 실제 저장에 반영되지 않습니다.</p>
     <div id="adminInfo"></div>
-<div id="adminFloors">
-      <button data-floor="1">1층 러너</button>
-      <button data-floor="10">10층 보스</button>
-      <button data-floor="30">30층 관문</button>
-      <button data-floor="100">100층</button>
-      <button data-floor="101">101층 킥보드</button>
-      <button data-floor="200">200층</button>
-      <button data-floor="201">201층 자전거</button>
-      <button data-floor="300">300층</button>
-      <button data-floor="301">301층 카트</button>
-      <button data-floor="400">400층</button>
-      <button data-floor="401">401층 새 순환</button>
-      <button data-floor="1001">1001층</button>
-    </div>
     <div class="grid">
       <label>테스트 모드
         <select id="adminMode">
@@ -562,10 +548,35 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
       </label>
     </div>
     <div class="grid">
-      <label>이동할 층 (1 이상)<input id="adminFloor" type="number" min="1" max="9007199254740991" value="1"></label>
+      <label>이동할 층 (1 이상)<div style="display:flex;gap:6px;align-items:center"><input id="adminFloor" type="number" min="1" max="9007199254740991" value="1" style="flex:1"><button id="adminMoveFloor" type="button" style="width:auto;margin:0;padding:7px 12px">이동</button></div></label>
       <label>공동 목표 점수 (0=기본)<input id="adminGoal" type="number" min="0" max="100000" value="0"></label>
       <label>한 사람 주행 시간 (초)<input id="adminTime" type="number" min="5" max="120" value="40"></label>
       <label>테스트 별빛 조각<input id="adminShards" type="number" min="0" max="100000" value="1000"></label>
+    </div>
+    <hr>
+    <div class="grid">
+      <label>일반모드 고정 속도 (0=자동)<input id="adminFixedSpeed" type="number" min="0" max="3" step="0.05" value="0"></label>
+      <label>코인/장애물 비율 (%)<input id="adminCoinRatio" type="number" min="20" max="80" step="5" value="50"></label>
+      <label>난이도 프리셋
+        <select id="adminDiffPreset">
+          <option value="auto">자동 (기본)</option>
+          <option value="easy">쉬움</option>
+          <option value="normal">보통</option>
+          <option value="hard">어려움</option>
+        </select>
+      </label>
+    </div>
+    <hr>
+    <div class="grid">
+      <label>이벤트 티켓 대상
+        <select id="adminTicketChar">
+          <option value="0">언니·포롱</option>
+          <option value="1">동생·루미</option>
+          <option value="2">엄마·블랙</option>
+          <option value="all">전체 캐릭터</option>
+        </select>
+      </label>
+      <label>지급 수량<div style="display:flex;gap:6px;align-items:center"><input id="adminTicketQty" type="number" min="1" max="99" value="1" style="flex:1"><button id="adminGrantTicket" type="button" style="width:auto;margin:0;padding:7px 10px">지급</button></div></label>
     </div>
     <button id="towerPreview">선택 층 → 다음 층 연출 미리보기</button>
     <button id="adminGo">선택한 층 시작 (언니부터)</button>
@@ -939,6 +950,7 @@ function rigDraw(x,t,sn,mountSpec){
 }
 
 let adminTest=false,adminGoal=null,adminDuration=40,adminMode='coop',adminChar=0;
+let adminFixedSpeed=0,adminCoinRatio=50,adminDiffPreset='auto';
 function goalPoints(){
   if(adminGoal!=null)return adminGoal;
   const base=240+course.local*2+course.difficulty*15;
@@ -1004,6 +1016,7 @@ function currentRunnerChar(){
   return clampCharIdx(Array.isArray(coopTeam)&&coopTeam.length?coopTeam[coopTurn]??coopTeam[0]:0);
 }
 function runnerGeneralBaseSpeed(seasonSpeedMult,isBoss){
+  if(!isBoss&&adminFixedSpeed>0)return adminFixedSpeed;
   const runner=currentRunnerChar();
   // 엄마(블랙)와 언니(포롱)는 동일 속도 유지, 루미(동생)는 일반 라운드 0.85배
   let speed=seasonSpeedMult;
@@ -1019,16 +1032,25 @@ function buildCourse(f){
   const bossSpeedMult=runnerGeneralBaseSpeed(fs.season.speedMult,false)*bossDifficulty;
   const blackBonus=!isBossStage&&blackGeneralBonus()?1:0;
   const ai=aiDifficultyForNextRound();
-  let waves=[];
-  for(let i=0;i<42;i++){
-    const aiMushRate=isBossStage?1:Math.max(.75,Math.min(1.35,ai.aiDifficulty));
-    let lane=(r()*2-1)*3.3,kind=r()<((.12+local*.0015)*aiMushRate)?'mush':r()<.12?'shield':r()<.10?'boost':r()<.16?'star':'coin';
+  const presetMult=adminDiffPreset==='easy'?0.78:adminDiffPreset==='normal'?1.0:adminDiffPreset==='hard'?1.32:ai.aiDifficulty;
+  const coinShare=Math.max(.2,Math.min(.8,(Number(adminCoinRatio)||50)/100));
+  const obsScale=Math.max(.45,Math.min(1.8,(1-coinShare)/.5));
+  let waves=[],lastCoinLane=99;
+  for(let i=0;i<38;i++){
+    const aiMushRate=isBossStage?1:Math.max(.7,Math.min(1.4,presetMult));
+    let lane=(r()*2-1)*3.1;
+    const mushProb=Math.min(.48,(.15+local*.0016)*aiMushRate*obsScale);
+    let kind=r()<mushProb?'mush':r()<.11?'shield':r()<.09?'boost':r()<.16?'star':'coin';
     if(i%7===6)kind='mush';else if(i%11===3)kind='chest';else if(i%9===2)kind='magnet';
-    waves.push({lane,kind,delay:.48+r()*.42,altLane:(r()*2-1)*3.3});
+    if(kind==='coin'){
+      if(Math.abs(lane-lastCoinLane)<1.55)lane=lane>=0?Math.max(-3.1,lane-1.8):Math.min(3.1,lane+1.8);
+      lastCoinLane=lane;
+    }
+    waves.push({lane,kind,delay:.56+r()*.42,altLane:(r()*2-1)*3.1});
   }
   const baseDifficulty=Math.min(1,(fs.floor-1)/400+local/100*.35);
-  const difficulty=isBossStage?bossDifficulty:Math.max(.75,baseDifficulty+blackBonus+(ai.aiDifficulty-1)*.35);
-  const specialChance=isBossStage?.5:Math.max(.08,Math.min(.32,(.12+difficulty*.12)*Math.max(.75,Math.min(1.35,ai.aiDifficulty))));
+  const difficulty=isBossStage?bossDifficulty:Math.max(.65,baseDifficulty+blackBonus+(presetMult-1)*.38);
+  const specialChance=isBossStage?.5:Math.max(.08,Math.min(.38,(.12+difficulty*.12)*Math.max(.7,Math.min(1.4,presetMult))*obsScale));
   let lastSpecial=-99;
   for(let i=5;i<waves.length;i++){
     if(i-lastSpecial<6)continue;
@@ -1339,7 +1361,7 @@ function world(t){
       for(let sx=-rockRange;sx<=rockRange;sx+=rockRange/2)part(BOX,courseShift(z)+sx,.09,z,.06,.10,1.15,[1,.68,.18]);
       drawMushroomSilhouette(rockX,z,'moving_rock',t,{ring:true});
     }
-    else if(it.kind==='coin'){part(SP,x,.95,z,.32,.32,.105,[1,.65,.08],t*2);part(STAR,x,.95,z,.20,.20,.20,[1,.96,.48],t*2)}
+    else if(it.kind==='coin'){part(SP,x,1.12,z,.64,.64,.21,[1,.65,.08],t*2);part(STAR,x,1.12,z,.40,.40,.40,[1,.96,.48],t*2)}
     else if(it.kind==='star'){part(STAR,x,1,z,.42,.42,.42,[1,.91,.28],t*2)}
     else if(it.kind==='chest'){part(BOX,x,.48,z,.85,.65,.65,[.58,.29,.13]);part(BOX,x,.85,z,.88,.18,.68,[1,.67,.22]);part(BOX,x,.58,z+.34,.17,.24,.05,gold);part(STAR,x,1.15,z,.18,.18,.18,gold,t*2)}
     else if(it.kind==='magnet'){for(let side of [-1,1]){part(BOX,x+side*.22,1,z,.22,.62,.22,[.95,.24,.40]);part(BOX,x+side*.22,.78,z,.23,.18,.23,white)}part(SP,x,1.25,z,.34,.17,.14,[.95,.24,.40])}
@@ -1413,7 +1435,10 @@ function addItem(){
   const pooled=obstacleItemPool.pop()||{};
   pooled.kind=w.kind;pooled.x=w.lane;pooled.z=-42;pooled.done=false;
   items.push(pooled);
-  if(w.kind==='mush'&&waveIndex%3===0)items.push({kind:'coin',x:w.altLane,z:-46,done:false});
+  if(w.kind==='mush'&&waveIndex%5===0){
+    const altX=Math.abs(w.altLane-w.lane)<1.7?Math.max(-3.1,Math.min(3.1,-w.lane)):w.altLane;
+    items.push({kind:'coin',x:altX,z:-48,done:false});
+  }
 }
 function toast(s,durationMs){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),durationMs??Math.min(4000,Math.max(3000,(RACE_TIMING.transitionToastShortSec||3.5)*1000)))}
 function seasonInfo(f){const fs=getFloorState(f);return {name:fs.season.name,world:fs.season.world,vehicle:fs.season.vehicle,vehicleId:fs.season.vehicleId,speedMult:fs.season.speedMult,seasonIndex:fs.seasonIndex,adventureNum:fs.adventureNum};}
@@ -1680,7 +1705,7 @@ function collide(it){
       if(ttsOn&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${c.name} 아이쿠!`);u.lang='ko-KR';speechSynthesis.speak(u);}
       chime(true);
     }
-  }else if(it.kind==='coin'){score+=10;coinStack=Math.min(20,coinStack+1);coinStackSpeed=Math.min(.35,coinStack*.018);toast('+10 별 코인')}
+  }else if(it.kind==='coin'){score+=8;coinStack=Math.min(15,coinStack+1);coinStackSpeed=Math.min(.28,coinStack*.018);toast('+8 별 코인')}
   else if(it.kind==='star'){score+=30;toast('반짝 별! +30')}
   else if(it.kind==='chest'){score+=60;fanfare(true);toast('보물상자! +60점')}
   else if(it.kind==='magnet'){magnet=8;score+=10;toast('자석! 코인이 모여요')}
@@ -1745,7 +1770,9 @@ function loop(now,token=runLoopToken){
           return courseShift(it.z)+Math.max(-range,Math.min(range,Math.sin(elapsed*speed+it.z*.08)*range));
         })()
       :it.x+courseShift(it.z);
-    if(!it.done&&it.z>-.35&&it.z<1.45&&Math.abs(collisionX-playerX-courseShift(.5))<1.05){
+    const hitX=it.kind==='coin'?1.24:1.05;
+    const hitZMin=it.kind==='coin'?-.25:-.35,hitZMax=it.kind==='coin'?1.35:1.45;
+    if(!it.done&&it.z>hitZMin&&it.z<hitZMax&&Math.abs(collisionX-playerX-courseShift(.5))<hitX){
       it.done=true;collide(it);
     }
   }
@@ -1754,9 +1781,10 @@ function loop(now,token=runLoopToken){
     if(['laser','moving','jaywalk','popup','jumpbarrier','trapbox','longjumpgate','moving_rock'].includes(i.kind))obstacleItemPool.push(i);
     return false;
   });
-  const baseWaveGap=boost>0?.52:.72;
+  const baseWaveGap=boost>0?.62:.86;
   const difficulty=course&&course.randomDifficulty?course.randomDifficulty:0;
-  const waveGap=baseWaveGap*(1-difficulty*.18);
+  const presetGap=adminDiffPreset==='easy'?1.14:adminDiffPreset==='hard'?0.88:1;
+  const waveGap=baseWaveGap*(1-Math.min(.3,difficulty*.18))*presetGap;
   if(spawnClock>waveGap){addItem();spawnClock=0}
   if(duelMgr&&duelMgr.active){
     duelMgr.pushLocalState({x:playerX,jumpT,score,travel,charIdx:currentDisplayChar(),vehicleId:fsRun.mount.id,finished:false});
@@ -2145,19 +2173,25 @@ function getCoopPairObj(id){
 function profileStorageKey(charIdx){return 'star_profile_'+getCharKey(charIdx);}
 function coopFloorStorageKey(pairId){return 'star_coop_'+pairId;}
 let syncMgr=null,duelMgr=null,pendingRestoreCode=null;
+const DAILY_DUEL_TICKETS=3;
+function getKstDateKey(nowMs=Date.now()){
+  return new Date(nowMs+9*3600000).toISOString().slice(0,10);
+}
 function parseProfileRaw(raw){
+  const todayKst=getKstDateKey();
   try{
     const d=JSON.parse(raw||'{}');
     const f=Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(d.floor)||1)));
     const sh=Math.max(0,Math.floor(Number(d.shards)||0));
-    const dt=Math.max(0,Math.floor(Number(d.duelTickets)||0));
+    const savedDate=typeof d.duelTicketDate==='string'?d.duelTicketDate.trim():'';
+    const dt=savedDate===todayKst?Math.max(0,Math.floor(Number(d.duelTickets)||0)):DAILY_DUEL_TICKETS;
     const cc=Math.max(0,Math.floor(Number(d.coopClears)||0));
     const ow=normalizeIdList(d.owned);
     const eq=Array.isArray(d.equipped)?normalizeIdList(d.equipped).filter(id=>hasCosmetic(ow,id)):[...ow];
     const ua=Number(d.updatedAt)||0;
-    return {floor:f,shards:sh,duelTickets:dt,coopClears:cc,owned:ow,equipped:eq,updatedAt:ua};
+    return {floor:f,shards:sh,duelTickets:dt,duelTicketDate:todayKst,coopClears:cc,owned:ow,equipped:eq,updatedAt:ua,_ticketReset:savedDate!==todayKst};
   }catch(e){
-    return {floor:1,shards:0,duelTickets:0,coopClears:0,owned:[],equipped:[],updatedAt:0};
+    return {floor:1,shards:0,duelTickets:DAILY_DUEL_TICKETS,duelTicketDate:todayKst,coopClears:0,owned:[],equipped:[],updatedAt:0,_ticketReset:true};
   }
 }
 function migrateLegacySaveOnce(){
@@ -2179,7 +2213,14 @@ function migrateLegacySaveOnce(){
 }
 function getProfile(charIdx){
   const c=clampCharIdx(charIdx);
-  return parseProfileRaw(storage.getItem(profileStorageKey(c)));
+  const raw=storage.getItem(profileStorageKey(c));
+  const p=parseProfileRaw(raw);
+  if(p._ticketReset&&raw!==null&&!adminTest){
+    const clean={floor:p.floor,shards:p.shards,duelTickets:p.duelTickets,duelTicketDate:p.duelTicketDate,coopClears:p.coopClears,owned:p.owned,equipped:p.equipped,updatedAt:p.updatedAt||Date.now()};
+    storage.setItem(profileStorageKey(c),JSON.stringify(clean));
+  }
+  delete p._ticketReset;
+  return p;
 }
 function saveProfile(charIdx,prof){
   const c=clampCharIdx(charIdx);
@@ -2188,6 +2229,7 @@ function saveProfile(charIdx,prof){
     floor:Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(prof.floor)||1))),
     shards:Math.max(0,Math.floor(Number(prof.shards)||0)),
     duelTickets:Math.max(0,Math.floor(Number(prof.duelTickets)||0)),
+    duelTicketDate:typeof prof.duelTicketDate==='string'&&prof.duelTicketDate?prof.duelTicketDate:getKstDateKey(),
     coopClears:Math.max(0,Math.floor(Number(prof.coopClears)||0)),
     owned:ownedNorm,
     equipped:normalizeIdList(prof.equipped).filter(id=>hasCosmetic(ownedNorm,id)),
@@ -2786,9 +2828,9 @@ function openDuelModal(){
   const cMeta=CHAR_META[activeChar]||CHAR_META[0];
   const t=Number(prof.duelTickets)||0;
   const remainCoop=2-((Number(prof.coopClears)||0)%2);
-  $('duelTicketBanner').innerHTML=`${cMeta.emoji} <b>${cMeta.name}</b> 보유 대결 티켓: <b>🎟️ ${t}장</b><br>`+
+  $('duelTicketBanner').innerHTML=`${cMeta.emoji} <b>${cMeta.name}</b> 보유 대결 티켓: <b>🎟️ ${t}장</b> (1일 ${DAILY_DUEL_TICKETS}장 · KST 자정 리셋)<br>`+
     (t>0?'4자리 방 코드를 만들어 1:1 온라인 대결을 시작할 수 있어요! (승리 시 +1층 상한)'
-      :`티켓이 없어요! 협동 모드에서 <b>${remainCoop}층</b> 더 클리어하면 티켓 +1을 받아요.`);
+      :`오늘 티켓을 모두 사용했어요! KST 자정에 ${DAILY_DUEL_TICKETS}장으로 자동 리셋되거나, 협동 <b>${remainCoop}층</b> 클리어 시 +1장 받아요.`);
   const createBtn=$('duelCreateRoomBtn');
   createBtn.disabled=t<1;
   createBtn.style.opacity=t<1?'0.48':'1';
@@ -2848,7 +2890,7 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage))}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset}),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()
@@ -2920,8 +2962,11 @@ function adminOpen(){
   $('adminFloor').value=floor;$('adminGoal').value=adminGoal??0;$('adminTime').value=adminDuration;
   if($('adminMode'))$('adminMode').value=adminMode;
   if($('adminChar'))$('adminChar').value=String(adminChar);
+  if($('adminFixedSpeed'))$('adminFixedSpeed').value=String(adminFixedSpeed);
+  if($('adminCoinRatio'))$('adminCoinRatio').value=String(adminCoinRatio);
+  if($('adminDiffPreset'))$('adminDiffPreset').value=adminDiffPreset;
   const admC=CHAR_META[sister]||CHAR_META[0];
-  $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${CHAR_META[adminChar].name}(${CHAR_META[adminChar].role}) · ${score}점`;
+  $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${CHAR_META[adminChar].name}(${CHAR_META[adminChar].role}) · ${score}점 · KST ${getKstDateKey()}`;
   $('adminPanel').hidden=false;
   for(const k of ['adminSetScore','adminFinish','adminPowers'])$(k).disabled=!(adminTest&&state==='paused');
 }
@@ -2945,7 +2990,50 @@ secretTap($('introTitle'));
 secretTap($('hudLogo'));
 secretTap($('pauseTitle'));
 $('testBadge').onclick=adminOpen;$('adminClose').onclick=adminClose;
-$('adminFloors').querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{$('adminFloor').value=b.dataset.floor});
+function applyAdminBalance(){
+  const fsVal=Number($('adminFixedSpeed')?$('adminFixedSpeed').value:0);
+  adminFixedSpeed=Number.isFinite(fsVal)&&fsVal>0?Math.min(3,Math.round(fsVal*100)/100):0;
+  adminCoinRatio=num('adminCoinRatio',20,80,50);
+  adminDiffPreset=$('adminDiffPreset')?$('adminDiffPreset').value:'auto';
+}
+if($('adminMoveFloor'))$('adminMoveFloor').onclick=()=>{
+  applyAdminBalance();
+  floor=num('adminFloor',1,Number.MAX_SAFE_INTEGER,1);
+  course=buildCourse(floor);
+  syncActiveGlbSlot();
+  hud();
+  if(state==='intro')world(idleAnimClock||0);
+  $('adminInfo').textContent=`현재 ${floor}층 이동 완료 · ${getFloorState(floor).season.world}`;
+  toast(`🏰 ${floor}층으로 이동했어요`);
+};
+if($('adminGrantTicket'))$('adminGrantTicket').onclick=()=>{
+  const target=$('adminTicketChar')?$('adminTicketChar').value:'0';
+  const qty=num('adminTicketQty',1,99,1);
+  const ids=target==='all'?[0,1,2]:[clampCharIdx(Number(target))];
+  const todayKst=getKstDateKey();
+  const names=[];
+  for(const cid of ids){
+    const k=profileStorageKey(cid);
+    const p=parseProfileRaw(originalGet(k));
+    const next={
+      floor:p.floor,shards:p.shards,
+      duelTickets:(Number(p.duelTickets)||0)+qty,
+      duelTicketDate:todayKst,
+      coopClears:p.coopClears,owned:p.owned,equipped:p.equipped,
+      updatedAt:Date.now()
+    };
+    const json=JSON.stringify(next);
+    originalSet(k,json);
+    if(adminTest)testStore.set(k,json);
+    names.push((CHAR_META[cid]||CHAR_META[0]).name);
+  }
+  if(syncMgr)syncMgr.pushToCloud().catch(()=>{});
+  toast(`🎟️ 이벤트 티켓 +${qty}장 지급 (${names.join('·')})`);
+  if($('duelModal')&&!$('duelModal').classList.contains('hidden'))openDuelModal();
+};
+if($('adminFixedSpeed'))$('adminFixedSpeed').onchange=applyAdminBalance;
+if($('adminCoinRatio'))$('adminCoinRatio').onchange=()=>{applyAdminBalance();course=buildCourse(floor);};
+if($('adminDiffPreset'))$('adminDiffPreset').onchange=()=>{applyAdminBalance();course=buildCourse(floor);};
 function syncAdminGoLabel(){
   const mode= $('adminMode')?$('adminMode').value:'coop';
   const charIdx=$('adminChar')?clampCharIdx(Number($('adminChar').value)):0;
@@ -2957,6 +3045,7 @@ $('adminChar').onchange=()=>{syncAdminGoLabel();};
 syncAdminGoLabel();
 $('adminGo').onclick=()=>{
   adminTest=true;
+  applyAdminBalance();
   adminMode=$('adminMode').value==='solo'?'solo':'coop';
   adminChar=clampCharIdx(Number($('adminChar').value));
   floor=num('adminFloor',1,Number.MAX_SAFE_INTEGER,1);

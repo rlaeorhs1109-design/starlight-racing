@@ -487,21 +487,31 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
   <div class="modal hidden" id="duelModal" aria-hidden="true">
     <div class="card">
       <h1>⚔️ 1:1 온라인 대결</h1>
-      <div class="duelGateBanner" id="duelTicketBanner"></div>
-      <div class="modalActions">
-        <button class="btn" id="duelCreateRoomBtn" type="button">🎟️ 4자리 방 만들기 (티켓 1장)</button>
+      <div id="duelSetupView">
+        <div class="duelGateBanner" id="duelTicketBanner"></div>
+        <div class="modalActions">
+          <button class="btn" id="duelCreateRoomBtn" type="button">🎟️ 4자리 방 만들기 (티켓 1장)</button>
+        </div>
+        <div style="margin:8px 0">
+          <input class="syncInput" id="duelJoinInput" type="text" maxlength="4" placeholder="4자리 방 코드" inputmode="numeric" autocomplete="off" style="width:160px">
+          <button class="btn alt" id="duelJoinBtn" type="button">🚪 방 입장</button>
+        </div>
+        <hr style="border:0;border-top:1px solid #ffffff2a;margin:10px 0">
+        <p class="small" style="margin:4px 0">티켓이 없어도 협동·친선전·고스트 대전은 언제든 가능해요!</p>
+        <div class="modalActions">
+          <button class="btn alt" id="duelFriendlyBtn" type="button">🎀 친선전</button>
+          <button class="btn alt" id="duelGhostBtn" type="button">👻 고스트 대전</button>
+          <button class="btn ghost" id="duelGoCoopBtn" type="button">🤝 협동으로 티켓 모으기</button>
+          <button class="btn ghost" id="duelCloseBtn" type="button">닫기</button>
+        </div>
       </div>
-      <div style="margin:8px 0">
-        <input class="syncInput" id="duelJoinInput" type="text" maxlength="4" placeholder="4자리 방 코드" inputmode="numeric" autocomplete="off" style="width:160px">
-        <button class="btn alt" id="duelJoinBtn" type="button">🚪 방 입장</button>
-      </div>
-      <hr style="border:0;border-top:1px solid #ffffff2a;margin:10px 0">
-      <p class="small" style="margin:4px 0">티켓이 없어도 협동·친선전·고스트 대전은 언제든 가능해요!</p>
-      <div class="modalActions">
-        <button class="btn alt" id="duelFriendlyBtn" type="button">🎀 친선전</button>
-        <button class="btn alt" id="duelGhostBtn" type="button">👻 고스트 대전</button>
-        <button class="btn ghost" id="duelGoCoopBtn" type="button">🤝 협동으로 티켓 모으기</button>
-        <button class="btn ghost" id="duelCloseBtn" type="button">닫기</button>
+      <div id="duelLobbyView" class="hidden">
+        <div class="syncCodeBox" id="duelRoomCodeBox">----</div>
+        <div class="duelGateBanner" id="duelLobbyStatus">상대방의 입장을 기다리고 있어요...</div>
+        <div class="modalActions">
+          <button class="btn" id="duelHostStartBtn" type="button" disabled style="opacity:.48">🚀 대결 시작 (방장)</button>
+          <button class="btn ghost" id="duelCancelRoomBtn" type="button">✕ 방 취소 / 나가기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1022,7 +1032,7 @@ function lumiGeneralSpeedMultiplier(){
   return Array.isArray(coopTeam)&&coopTeam[coopTurn]===1?.85:1;
 }
 function currentRunnerChar(){
-  if(soloMode)return clampCharIdx(typeof sister==='number'?sister:activeChar);
+  if(soloMode||duelSession.active)return clampCharIdx(typeof sister==='number'?sister:activeChar);
   return clampCharIdx(Array.isArray(coopTeam)&&coopTeam.length?coopTeam[coopTurn]??coopTeam[0]:0);
 }
 const DEFAULT_CHAR_SPEED_MULTS={0:1.00,1:0.85,2:1.12};
@@ -1060,9 +1070,9 @@ function runnerGeneralBaseSpeed(seasonSpeedMult,isBoss){
   const mult=isBoss?1:(charSpeedMults[runner]??DEFAULT_CHAR_SPEED_MULTS[runner]??1);
   return seasonSpeedMult*mult;
 }
-function buildCourse(f){
+function buildCourse(f,customSeed=null){
   const fs=getFloorState(f);
-  const season=fs.seasonIndex,local=fs.localFloor,seed=(fs.floor*2654435761)>>>0,r=rng(seed);
+  const season=fs.seasonIndex,local=fs.localFloor,seed=(customSeed!=null&&Number.isFinite(Number(customSeed)))?(Number(customSeed)>>>0):((fs.floor*2654435761)>>>0),r=rng(seed);
   const names=getCourseNamesBySeason(season),name=names[Math.floor(r()*names.length)]+' · '+String(local).padStart(2,'0');
   const isBossStage=coopBossStage(fs.floor);
   const bossDifficulty=1.25;
@@ -1485,7 +1495,7 @@ function hud(){
   $('powerStatus').textContent=[magnet>0?'🧲 '+Math.ceil(magnet)+'초':'',shield>0?'🛡 '+Math.ceil(shield)+'초':'',boost>0?'⚡ '+Math.ceil(boost)+'초':''].filter(Boolean).join('  ·  ');
   $('season').textContent=fs.season.name+' · '+fs.adventureNum+'차 모험';
   $('score').textContent=score;
-  $('total').textContent=soloMode?score:(state==='between'?turnScores[0]+turnScores[1]+(coopTurn?40:0):(coopTurn?turnScores[0]:0)+score);
+  $('total').textContent=(soloMode||duelSession.active)?score:(state==='between'?turnScores[0]+turnScores[1]+(coopTurn?40:0):(coopTurn?turnScores[0]:0)+score);
   $('shards').textContent=shards;
   $('floor').textContent='🏰 '+fs.floor+'층 · '+fs.season.world;
   $('courseName').textContent=course?course.name:'코스 준비중';
@@ -1573,7 +1583,7 @@ function startCountdown(){
   tick();
 }
 
-function begin(){
+function begin(customSeed=null){
   runLoopToken++;
   clearTimeout(cdTimer);
   cancelAnimationFrame(raf);
@@ -1581,8 +1591,9 @@ function begin(){
   const tape=$('marathonTapeCut');
   if(tape)tape.classList.remove('show');
   magnet=0;camBoost=0;camShake=0;endClip='';
-  course=buildCourse(floor);
-  const isDuelActive=!!(duelMgr&&duelMgr.active);
+  const seedToUse=customSeed!=null?customSeed:(duelSession.active&&duelSession.seed?duelSession.seed:null);
+  course=buildCourse(floor,seedToUse);
+  const isDuelActive=!!(duelSession.active||(duelMgr&&duelMgr.active));
   duration=adminTest?adminDuration:(isDuelActive?RACE_TIMING.duelSec:(course&&course.bossStage?RACE_TIMING.bossDungeonSec:(soloMode?RACE_TIMING.duelSec:RACE_TIMING.normalRoundSec)));
   waveIndex=0;travel=0;sparkleUntil=0;coinBurst=[];
   lastClip='';landEnd=0;wasJump=false;
@@ -1899,25 +1910,28 @@ function finish(){
 }
 function finishFinalize(){
   state='between';
-  if(duelMgr&&duelMgr.active){
+  if(duelSession.active||(duelMgr&&duelMgr.active)){
     const myChar=CHAR_META[currentDisplayChar()]||CHAR_META[0];
     const fsDuel=getFloorState(floor,currentDisplayChar());
-    duelMgr.pushLocalState({x:playerX,jumpT,score,travel,charIdx:currentDisplayChar(),vehicleId:fsDuel.mount.id,finished:true});
-    const res=duelMgr.evaluateResult(score,true);
-    duelMgr.stop();
+    if(duelMgr&&duelMgr.active)duelMgr.pushLocalState({x:playerX,jumpT,score,travel,charIdx:currentDisplayChar(),vehicleId:fsDuel.mount.id,finished:true});
+    const res=(duelMgr&&duelMgr.active)?duelMgr.evaluateResult(score,true):{outcome:'draw',myScore:score,oppScore:score,floorReward:0,wasGhostFallback:false,mode:duelSession.mode};
+    if(duelMgr&&duelMgr.active)duelMgr.stop();
+    const isRankedDuel=duelSession.mode==='ranked'||res.mode==='ranked';
+    resetDuelSessionState();
     const prof=getProfile(activeChar);
     const completedFloor=prof.floor;
     const rewardShards=res.outcome==='win'?30:(res.outcome==='draw'?18:12);
     prof.shards+=rewardShards;
-    // +1 floor cap on duel victory
-    if(res.floorReward>0)prof.floor=Math.min(Number.MAX_SAFE_INTEGER,prof.floor+Math.min(1,res.floorReward));
+    // +1 floor cap on duel victory (ranked only)
+    const floorGain=isRankedDuel&&res.floorReward>0?Math.min(1,res.floorReward):0;
+    if(floorGain>0)prof.floor=Math.min(Number.MAX_SAFE_INTEGER,prof.floor+floorGain);
     saveProfile(activeChar,prof);
     floor=prof.floor;shards=prof.shards;
     endClip=res.outcome==='win'?'GoalCeremony':(res.outcome==='draw'?'Victory':'Fail');
     fanfare(res.outcome!=='lose');
     const title=res.outcome==='win'?'🏆 1:1 대결 승리!':(res.outcome==='draw'?'🤝 1:1 대결 무승부!':'💪 1:1 대결 완주!');
     const modeNote=res.wasGhostFallback?'(고스트/단독 전환 대결)':'(실시간 1:1 대결)';
-    const floorNote=res.floorReward>0?`🗝️ 승리 보상: +1층 상승 (${completedFloor}층 → ${floor}층 · +1층 상한 적용)`:`현재 층 유지: ${floor}층`;
+    const floorNote=floorGain>0?`🗝️ 승리 보상: +1층 상승 (${completedFloor}층 → ${floor}층 · +1층 상한 적용)`:`현재 층 유지: ${floor}층`;
     $('messageCard').innerHTML=`<h1>${title}</h1><p>${modeNote}<br>${myChar.emoji} 나: <b>${res.myScore}</b>점 vs 상대: <b>${res.oppScore}</b>점<br>${floorNote}<br>✨ 별빛 조각 +${rewardShards}개</p><button class="btn" id="again">⚔️ 다시 대결하기</button><button class="btn alt" id="close">로비로 돌아가기</button>`;
     $('message').classList.remove('hidden');
     $('again').onclick=()=>{$('message').classList.add('hidden');openDuelModal();};
@@ -2105,6 +2119,7 @@ $('resume').onclick=()=>{if(state==='paused'){state='run';last=performance.now()
 $('restart').onclick=()=>begin();
 $('pauseLobby').onclick=()=>{
   if(duelMgr&&duelMgr.active)duelMgr.stop();
+  resetDuelSessionState();
   const curProf=getProfile(activeChar);
   saveProfile(activeChar,curProf);
   storage.setItem('star_resume_state',JSON.stringify({floor,score,elapsed,soloMode,coopTurn,sister:clampCharIdx(sister),savedAt:Date.now()}));
@@ -2499,7 +2514,7 @@ $('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal
 function renderEquippedCosmetics(px,t){
   if(!lastRenderUsedGlb)return;
   const dispChar=currentDisplayChar();
-  const activeEq=(state==='intro'||soloMode)?equipped:getProfile(dispChar).equipped;
+  const activeEq=(state==='intro'||soloMode||duelSession.active)?equipped:getProfile(dispChar).equipped;
   if(!activeEq||!activeEq.length)return;
   const fs=getFloorState(floor,dispChar),mount=fs.mount;
   const yaw=currentCharYaw(t,mount),cy=Math.cos(yaw),sy=Math.sin(yaw);
@@ -2849,24 +2864,167 @@ if($('syncConfirmNo'))$('syncConfirmNo').onclick=()=>{
   $('syncConfirmModal').setAttribute('aria-hidden','true');
 };
 
-function startDuelRun(){
+const duelSession={
+  active:false,
+  mode:'none',
+  roomCode:'',
+  role:'',
+  seed:0,
+  ticketCommitted:false,
+  ticketReserved:false,
+  ticketCharIdx:0,
+  lobbyTimer:0,
+  started:false
+};
+function getDuelDbBase(){
+  const raw=(GAME_CFG&&GAME_CFG.firebase&&GAME_CFG.firebase.databaseURL)||(duelMgr&&typeof duelMgr.getDbUrl==='function'?duelMgr.getDbUrl():'')||'';
+  const clean=String(raw).trim().replace(/\/+$/,'');
+  return /^https?:\/\//.test(clean)?clean:'';
+}
+function duelRoomUrl(code){
+  const base=getDuelDbBase();
+  return base?`${base}/starlight_duels/${encodeURIComponent(String(code).trim())}.json`:'';
+}
+async function duelFetchJson(url,opts={}){
+  try{
+    const res=await fetch(url,{cache:'no-store',...opts});
+    let data=null;
+    try{data=await res.json();}catch(e){}
+    return {ok:res.ok,status:res.status,data};
+  }catch(e){
+    return {ok:false,status:0,data:null,error:e};
+  }
+}
+function stopDuelLobbyWatch(){
+  if(duelSession.lobbyTimer){clearInterval(duelSession.lobbyTimer);duelSession.lobbyTimer=0;}
+}
+function resetDuelSessionState(){
+  stopDuelLobbyWatch();
+  duelSession.active=false;
+  duelSession.mode='none';
+  duelSession.roomCode='';
+  duelSession.role='';
+  duelSession.seed=0;
+  duelSession.ticketCommitted=false;
+  duelSession.ticketReserved=false;
+  duelSession.started=false;
+}
+function commitDuelTicketOnce(){
+  if(duelSession.mode!=='ranked'||duelSession.role!=='host')return true;
+  if(duelSession.ticketCommitted)return true;
+  const cid=clampCharIdx(duelSession.ticketCharIdx);
+  const prof=getProfile(cid);
+  if((Number(prof.duelTickets)||0)<1)return false;
+  prof.duelTickets=Math.max(0,(Number(prof.duelTickets)||0)-1);
+  saveProfile(cid,prof);
+  duelSession.ticketCommitted=true;
+  duelSession.ticketReserved=false;
+  return true;
+}
+function refundReservedDuelTicket(){
+  if(!duelSession.ticketReserved)return false;
+  const cid=clampCharIdx(duelSession.ticketCharIdx);
+  const prof=getProfile(cid);
+  prof.duelTickets=(Number(prof.duelTickets)||0)+1;
+  saveProfile(cid,prof);
+  duelSession.ticketReserved=false;
+  duelSession.ticketCommitted=false;
+  return true;
+}
+function setDuelView(view){
+  const isLobby=view==='lobby';
+  if($('duelSetupView'))$('duelSetupView').classList.toggle('hidden',isLobby);
+  if($('duelLobbyView'))$('duelLobbyView').classList.toggle('hidden',!isLobby);
+}
+async function cancelDuelLobby(markCancelled=true){
+  stopDuelLobbyWatch();
+  const code=duelSession.roomCode;
+  const role=duelSession.role;
+  const wasStarted=duelSession.started;
+  if(markCancelled&&code&&!wasStarted){
+    const url=duelRoomUrl(code);
+    if(url&&navigator.onLine!==false){
+      const patchBody=role==='host'?{status:'cancelled',cancelledAt:Date.now()}:{guest:null};
+      duelFetchJson(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patchBody)}).catch(()=>{});
+    }
+  }
+  refundReservedDuelTicket();
+  resetDuelSessionState();
+  setDuelView('setup');
+}
+function watchDuelLobby(code,role){
+  stopDuelLobbyWatch();
+  const poll=async()=>{
+    if(!duelSession.roomCode||duelSession.roomCode!==code||duelSession.started)return;
+    const url=duelRoomUrl(code);
+    if(!url||navigator.onLine===false)return;
+    const res=await duelFetchJson(url);
+    if(!res.ok||!res.data){
+      toast('방이 종료되었거나 찾을 수 없어요.');
+      await cancelDuelLobby(false);
+      return;
+    }
+    const room=res.data;
+    if(room.status==='cancelled'||(room.expiresAt&&Date.now()>Number(room.expiresAt))){
+      toast(room.status==='cancelled'?'방장이 방을 취소했어요.':'방 유효시간(10분)이 만료되었어요.');
+      await cancelDuelLobby(false);
+      return;
+    }
+    if(role==='host'){
+      const guest=room.guest&&room.guest.joinedAt?room.guest:null;
+      const startBtn=$('duelHostStartBtn');
+      if(guest){
+        const gMeta=CHAR_META[clampCharIdx(guest.charIdx)]||CHAR_META[1];
+        if($('duelLobbyStatus'))$('duelLobbyStatus').innerHTML=`✅ <b>${gMeta.emoji} ${guest.name||gMeta.name}</b> 입장 완료!<br>방장 버튼을 누르면 티켓 1장 차감 후 동시 출발해요.`;
+        if(startBtn){startBtn.disabled=false;startBtn.style.opacity='1';}
+      }else{
+        if($('duelLobbyStatus'))$('duelLobbyStatus').innerHTML=`상대방에게 방 코드 <b>${code}</b>를 알려주세요.<br>상대가 입장하면 시작 버튼이 활성화돼요. (10분 유효 · 시작 시 티켓 1장 차감)`;
+        if(startBtn){startBtn.disabled=true;startBtn.style.opacity='.48';}
+      }
+    }else if(role==='guest'){
+      if(room.status==='started'){
+        stopDuelLobbyWatch();
+        duelSession.seed=Number(room.seed)||duelSession.seed;
+        duelSession.started=true;
+        duelSession.active=true;
+        const prof=getProfile(activeChar);
+        const fsNow=getFloorState(prof.floor,activeChar);
+        const hostChar=room.host&&Number.isFinite(Number(room.host.charIdx))?clampCharIdx(room.host.charIdx):(activeChar===0?1:0);
+        if(duelMgr){
+          duelMgr.startSession({mode:'ranked',roomCode:code,role:'guest',opponentCharIdx:hostChar,vehicleId:fsNow.mount.id,isGhost:false});
+        }
+        toast(`🚀 방 ${code} 대결 시작!`);
+        startDuelRun(duelSession.seed);
+      }else{
+        const hMeta=CHAR_META[clampCharIdx(room.host&&room.host.charIdx)]||CHAR_META[0];
+        if($('duelLobbyStatus'))$('duelLobbyStatus').innerHTML=`🚪 <b>${hMeta.emoji} ${(room.host&&room.host.name)||hMeta.name}</b> 방 입장 완료!<br>방장이 <b>대결 시작</b>을 누르면 동시에 출발해요.`;
+      }
+    }
+  };
+  poll();
+  duelSession.lobbyTimer=setInterval(poll,1500);
+}
+function startDuelRun(customSeed=null){
   chime();
   $('duelModal').classList.add('hidden');
   $('duelModal').setAttribute('aria-hidden','true');
-  soloMode=true;coopTurn=0;sister=clampCharIdx(activeChar);turnScores=[0,0];
+  setDuelView('setup');
+  duelSession.active=true;
+  soloMode=false;coopTurn=0;sister=clampCharIdx(activeChar);turnScores=[0,0];
   const prof=getProfile(sister);
   floor=prof.floor;shards=prof.shards;owned=[...prof.owned];equipped=[...prof.equipped];
-  begin();
+  begin(customSeed!=null?customSeed:(duelSession.seed||null));
   syncLobbyVisibility(false);
 }
 function openDuelModal(){
   syncLobbyVisibility(false);
+  setDuelView('setup');
   const prof=getProfile(activeChar);
   const cMeta=CHAR_META[activeChar]||CHAR_META[0];
   const t=Number(prof.duelTickets)||0;
   const remainCoop=2-((Number(prof.coopClears)||0)%2);
   $('duelTicketBanner').innerHTML=`${cMeta.emoji} <b>${cMeta.name}</b> 보유 대결 티켓: <b>🎟️ ${t}장</b> (1일 ${DAILY_DUEL_TICKETS}장 · KST 자정 리셋)<br>`+
-    (t>0?'4자리 방 코드를 만들어 1:1 온라인 대결을 시작할 수 있어요! (승리 시 +1층 상한)'
+    (t>0?'4자리 방 코드를 만들어 1:1 온라인 대결을 시작할 수 있어요! (시작 시 티켓 1장 차감 · 승리 시 +1층 상한)'
       :`오늘 티켓을 모두 사용했어요! KST 자정에 ${DAILY_DUEL_TICKETS}장으로 자동 리셋되거나, 협동 <b>${remainCoop}층</b> 클리어 시 +1장 받아요.`);
   const createBtn=$('duelCreateRoomBtn');
   createBtn.disabled=t<1;
@@ -2876,35 +3034,165 @@ function openDuelModal(){
   $('duelModal').setAttribute('aria-hidden','false');
 }
 function closeDuelModal(){
+  if(duelSession.roomCode&&!duelSession.started){
+    cancelDuelLobby(true);
+  }else{
+    stopDuelLobbyWatch();
+    setDuelView('setup');
+  }
   $('duelModal').classList.add('hidden');
   $('duelModal').setAttribute('aria-hidden','true');
   if(state==='intro')syncLobbyVisibility(true);
 }
 if($('dockDuel'))$('dockDuel').onclick=openDuelModal;
 if($('duelCloseBtn'))$('duelCloseBtn').onclick=closeDuelModal;
-if($('duelModal'))$('duelModal').addEventListener('click',e=>{if(e.target===$('duelModal'))closeDuelModal();});
-if($('duelCreateRoomBtn'))$('duelCreateRoomBtn').onclick=()=>{
-  if(!duelMgr)return;
-  const prof=getProfile(activeChar);
-  const fsNow=getFloorState(prof.floor,activeChar);
-  const res=duelMgr.createRankedRoom(activeChar,prof.duelTickets,fsNow.mount.id);
-  if(!res.ok){toast(res.reason);return;}
-  prof.duelTickets=Math.max(0,(Number(prof.duelTickets)||0)-1);
-  saveProfile(activeChar,prof);
-  toast(`🎟️ 1:1 대결 방 생성! 방 코드: ${res.roomCode}`,3600);
-  startDuelRun();
+if($('duelCancelRoomBtn'))$('duelCancelRoomBtn').onclick=async()=>{
+  await cancelDuelLobby(true);
+  toast('대결 방에서 나왔어요.');
+  openDuelModal();
 };
-if($('duelJoinBtn'))$('duelJoinBtn').onclick=()=>{
+if($('duelModal'))$('duelModal').addEventListener('click',e=>{if(e.target===$('duelModal'))closeDuelModal();});
+if($('duelCreateRoomBtn'))$('duelCreateRoomBtn').onclick=async()=>{
   if(!duelMgr)return;
+  if(navigator.onLine===false||!getDuelDbBase()){
+    toast('⚠️ 온라인 RTDB 서버에 연결되지 않아 랭크 방을 만들 수 없어요.',3800);
+    return;
+  }
+  const prof=getProfile(activeChar);
+  if((Number(prof.duelTickets)||0)<1){
+    toast('대결 티켓이 부족해요!');
+    return;
+  }
+  const code=String(1000+Math.floor(Math.random()*9000));
+  const now=Date.now();
+  const seed=((now^(Math.floor(Math.random()*0xFFFFFF)))>>>0)||1;
+  const cMeta=CHAR_META[activeChar]||CHAR_META[0];
+  const fsNow=getFloorState(prof.floor,activeChar);
+  const payload={
+    status:'waiting',
+    seed,
+    createdAt:now,
+    expiresAt:now+10*60*1000,
+    host:{charIdx:activeChar,name:cMeta.name,vehicleId:fsNow.mount.id,joinedAt:now},
+    guest:null
+  };
+  const url=duelRoomUrl(code);
+  const res=await duelFetchJson(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!res.ok){
+    toast(`⚠️ 방 생성 실패 (HTTP ${res.status||'오프라인'}). 네트워크를 확인해 주세요.`,3800);
+    return;
+  }
+  resetDuelSessionState();
+  duelSession.mode='ranked';
+  duelSession.roomCode=code;
+  duelSession.role='host';
+  duelSession.seed=seed;
+  duelSession.ticketCharIdx=activeChar;
+  if($('duelRoomCodeBox'))$('duelRoomCodeBox').textContent=code;
+  const startBtn=$('duelHostStartBtn');
+  if(startBtn){startBtn.classList.remove('hidden');startBtn.disabled=true;startBtn.style.opacity='.48';}
+  if($('duelLobbyStatus'))$('duelLobbyStatus').innerHTML=`상대방에게 방 코드 <b>${code}</b>를 알려주세요.<br>상대가 입장하면 시작 버튼이 활성화돼요. (10분 유효 · 시작 시 티켓 1장 차감)`;
+  setDuelView('lobby');
+  watchDuelLobby(code,'host');
+  toast(`🎟️ 대기실 생성 완료! 방 코드: ${code}`,3200);
+};
+if($('duelJoinBtn'))$('duelJoinBtn').onclick=async()=>{
+  if(!duelMgr)return;
+  if(navigator.onLine===false||!getDuelDbBase()){
+    toast('⚠️ 온라인 RTDB 서버에 연결되지 않아 방에 입장할 수 없어요.',3800);
+    return;
+  }
+  const code=String($('duelJoinInput').value||'').trim();
+  if(!/^\d{4}$/.test(code)){
+    toast('4자리 숫자 방 코드를 입력해 주세요.');
+    return;
+  }
+  const url=duelRoomUrl(code);
+  const chk=await duelFetchJson(url);
+  if(!chk.ok||!chk.data){
+    toast('❌ 존재하지 않는 방 코드예요.');
+    return;
+  }
+  const room=chk.data;
+  if(room.expiresAt&&Date.now()>Number(room.expiresAt)){
+    toast('⏰ 만료된 방 코드예요.');
+    return;
+  }
+  if(room.status!=='waiting'){
+    toast('🚫 이미 시작되었거나 종료된 방이에요.');
+    return;
+  }
+  if(room.guest&&room.guest.joinedAt){
+    toast('🚫 이미 다른 플레이어가 입장한 방이에요.');
+    return;
+  }
+  const prof=getProfile(activeChar);
+  const cMeta=CHAR_META[activeChar]||CHAR_META[0];
+  const fsNow=getFloorState(prof.floor,activeChar);
+  const patch=await duelFetchJson(url,{
+    method:'PATCH',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({guest:{charIdx:activeChar,name:cMeta.name,vehicleId:fsNow.mount.id,joinedAt:Date.now()}})
+  });
+  if(!patch.ok){
+    toast(`⚠️ 방 입장 기록 실패 (HTTP ${patch.status||'오프라인'})`);
+    return;
+  }
+  resetDuelSessionState();
+  duelSession.mode='ranked';
+  duelSession.roomCode=code;
+  duelSession.role='guest';
+  duelSession.seed=Number(room.seed)||1;
+  duelSession.ticketCharIdx=activeChar;
+  if($('duelRoomCodeBox'))$('duelRoomCodeBox').textContent=code;
+  if($('duelHostStartBtn'))$('duelHostStartBtn').classList.add('hidden');
+  setDuelView('lobby');
+  watchDuelLobby(code,'guest');
+  toast(`🚪 방 ${code} 대기실 입장 완료!`);
+};
+if($('duelHostStartBtn'))$('duelHostStartBtn').onclick=async()=>{
+  if(!duelMgr||duelSession.role!=='host'||!duelSession.roomCode||duelSession.started)return;
+  if(navigator.onLine===false||!getDuelDbBase()){
+    toast('⚠️ 네트워크 연결을 확인해 주세요.');
+    return;
+  }
+  const code=duelSession.roomCode;
+  const url=duelRoomUrl(code);
+  const chk=await duelFetchJson(url);
+  if(!chk.ok||!chk.data||chk.data.status!=='waiting'||!(chk.data.guest&&chk.data.guest.joinedAt)){
+    toast('상대방이 아직 입장하지 않았거나 방 상태가 변경되었어요.');
+    return;
+  }
+  if(!commitDuelTicketOnce()){
+    toast('대결 티켓이 부족해 시작할 수 없어요.');
+    return;
+  }
+  const patch=await duelFetchJson(url,{
+    method:'PATCH',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({status:'started',startedAt:Date.now()})
+  });
+  if(!patch.ok){
+    duelSession.ticketReserved=true;
+    duelSession.ticketCommitted=false;
+    refundReservedDuelTicket();
+    toast('⚠️ 대결 시작 전송에 실패해 티켓을 복구했어요.');
+    return;
+  }
+  stopDuelLobbyWatch();
+  duelSession.started=true;
+  duelSession.active=true;
   const prof=getProfile(activeChar);
   const fsNow=getFloorState(prof.floor,activeChar);
-  const res=duelMgr.joinRoom($('duelJoinInput').value,activeChar,fsNow.mount.id,'ranked');
-  if(!res.ok){toast(res.reason);return;}
-  toast(`🚪 방 ${res.roomCode} 입장 완료!`);
-  startDuelRun();
+  const guestChar=Number.isFinite(Number(chk.data.guest.charIdx))?clampCharIdx(chk.data.guest.charIdx):(activeChar===0?1:0);
+  duelMgr.startSession({mode:'ranked',roomCode:code,role:'host',opponentCharIdx:guestChar,vehicleId:fsNow.mount.id,isGhost:false});
+  toast(`🚀 방 ${code} 대결 시작! (티켓 1장 차감)`);
+  startDuelRun(duelSession.seed);
 };
 if($('duelFriendlyBtn'))$('duelFriendlyBtn').onclick=()=>{
   if(!duelMgr)return;
+  resetDuelSessionState();
+  duelSession.mode='friendly';
   const prof=getProfile(activeChar);
   const fsNow=getFloorState(prof.floor,activeChar);
   duelMgr.startFriendlyOrGhost('friendly',activeChar,fsNow.mount.id);
@@ -2913,6 +3201,8 @@ if($('duelFriendlyBtn'))$('duelFriendlyBtn').onclick=()=>{
 };
 if($('duelGhostBtn'))$('duelGhostBtn').onclick=()=>{
   if(!duelMgr)return;
+  resetDuelSessionState();
+  duelSession.mode='ghost';
   const prof=getProfile(activeChar);
   const fsNow=getFloorState(prof.floor,activeChar);
   duelMgr.startFriendlyOrGhost('ghost',activeChar,fsNow.mount.id);
@@ -2927,7 +3217,7 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults}}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()}}),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()

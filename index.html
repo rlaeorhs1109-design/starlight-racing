@@ -566,6 +566,15 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
         </select>
       </label>
     </div>
+    <div class="grid" style="margin-top:6px">
+      <label>포롱 배율 (0.5~2.0)<input id="adminSpeedPorong" type="number" min="0.5" max="2.0" step="0.05" value="1.00"></label>
+      <label>루미 배율 (0.5~2.0)<input id="adminSpeedLumi" type="number" min="0.5" max="2.0" step="0.05" value="0.85"></label>
+      <label>블랙 배율 (0.5~2.0)<input id="adminSpeedBlack" type="number" min="0.5" max="2.0" step="0.05" value="1.12"></label>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <button id="adminApplyCharSpeeds" type="button" style="flex:1;margin:0">본게임에 적용</button>
+      <button id="adminResetCharSpeeds" type="button" style="flex:1;margin:0">기본값 복원</button>
+    </div>
     <hr>
     <div class="grid">
       <label>이벤트 티켓 대상
@@ -610,6 +619,7 @@ const storage=(()=>{
     return {getItem:k=>Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)}};
   }
 })();
+const originalSet=storage.setItem.bind(storage),originalGet=storage.getItem.bind(storage);
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'), fxCanvas=$('speedFx'), fxCtx=fxCanvas.getContext('2d');
@@ -1015,13 +1025,40 @@ function currentRunnerChar(){
   if(soloMode)return clampCharIdx(typeof sister==='number'?sister:activeChar);
   return clampCharIdx(Array.isArray(coopTeam)&&coopTeam.length?coopTeam[coopTurn]??coopTeam[0]:0);
 }
+const DEFAULT_CHAR_SPEED_MULTS={0:1.00,1:0.85,2:1.12};
+const CHAR_SPEED_KEY='star_char_speed_mults_v1';
+function clampCharSpeedMult(v,def){
+  const n=Number(v);
+  if(!Number.isFinite(n))return def;
+  return Math.round(Math.max(0.5,Math.min(2.0,n))*100)/100;
+}
+function loadCharSpeedMults(){
+  try{
+    const raw=JSON.parse(originalGet(CHAR_SPEED_KEY)||'{}');
+    return {
+      0:clampCharSpeedMult(raw[0],DEFAULT_CHAR_SPEED_MULTS[0]),
+      1:clampCharSpeedMult(raw[1],DEFAULT_CHAR_SPEED_MULTS[1]),
+      2:clampCharSpeedMult(raw[2],DEFAULT_CHAR_SPEED_MULTS[2])
+    };
+  }catch(e){
+    return {...DEFAULT_CHAR_SPEED_MULTS};
+  }
+}
+function saveCharSpeedMults(map){
+  const clean={
+    0:clampCharSpeedMult(map&&map[0],DEFAULT_CHAR_SPEED_MULTS[0]),
+    1:clampCharSpeedMult(map&&map[1],DEFAULT_CHAR_SPEED_MULTS[1]),
+    2:clampCharSpeedMult(map&&map[2],DEFAULT_CHAR_SPEED_MULTS[2])
+  };
+  originalSet(CHAR_SPEED_KEY,JSON.stringify(clean));
+  return clean;
+}
+let charSpeedMults=loadCharSpeedMults();
 function runnerGeneralBaseSpeed(seasonSpeedMult,isBoss){
   if(!isBoss&&adminFixedSpeed>0)return adminFixedSpeed;
   const runner=currentRunnerChar();
-  // 엄마(블랙)와 언니(포롱)는 동일 속도 유지, 루미(동생)는 일반 라운드 0.85배
-  let speed=seasonSpeedMult;
-  if(runner===1&&!isBoss)speed*=.85;
-  return speed;
+  const mult=isBoss?1:(charSpeedMults[runner]??DEFAULT_CHAR_SPEED_MULTS[runner]??1);
+  return seasonSpeedMult*mult;
 }
 function buildCourse(f){
   const fs=getFloorState(f);
@@ -2890,7 +2927,7 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults}}),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()
@@ -2952,10 +2989,15 @@ last=performance.now();
 cancelAnimationFrame(raf);
 raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
 
-const originalSet=storage.setItem.bind(storage),originalGet=storage.getItem.bind(storage),testStore=new Map();
+const testStore=new Map();
 storage.setItem=(k,v)=>{if(adminTest)testStore.set(k,String(v));else originalSet(k,v)};
 storage.getItem=k=>adminTest&&testStore.has(k)?testStore.get(k):originalGet(k);
 let adminWasRunning=false;
+function syncAdminCharSpeedInputs(){
+  if($('adminSpeedPorong'))$('adminSpeedPorong').value=Number(charSpeedMults[0]??DEFAULT_CHAR_SPEED_MULTS[0]).toFixed(2);
+  if($('adminSpeedLumi'))$('adminSpeedLumi').value=Number(charSpeedMults[1]??DEFAULT_CHAR_SPEED_MULTS[1]).toFixed(2);
+  if($('adminSpeedBlack'))$('adminSpeedBlack').value=Number(charSpeedMults[2]??DEFAULT_CHAR_SPEED_MULTS[2]).toFixed(2);
+}
 function adminOpen(){
   adminWasRunning=state==='run';
   if(adminWasRunning){state='paused';cancelAnimationFrame(raf)}
@@ -2965,6 +3007,7 @@ function adminOpen(){
   if($('adminFixedSpeed'))$('adminFixedSpeed').value=String(adminFixedSpeed);
   if($('adminCoinRatio'))$('adminCoinRatio').value=String(adminCoinRatio);
   if($('adminDiffPreset'))$('adminDiffPreset').value=adminDiffPreset;
+  syncAdminCharSpeedInputs();
   const admC=CHAR_META[sister]||CHAR_META[0];
   $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${CHAR_META[adminChar].name}(${CHAR_META[adminChar].role}) · ${score}점 · KST ${getKstDateKey()}`;
   $('adminPanel').hidden=false;
@@ -3034,6 +3077,24 @@ if($('adminGrantTicket'))$('adminGrantTicket').onclick=()=>{
 if($('adminFixedSpeed'))$('adminFixedSpeed').onchange=applyAdminBalance;
 if($('adminCoinRatio'))$('adminCoinRatio').onchange=()=>{applyAdminBalance();course=buildCourse(floor);};
 if($('adminDiffPreset'))$('adminDiffPreset').onchange=()=>{applyAdminBalance();course=buildCourse(floor);};
+if($('adminApplyCharSpeeds'))$('adminApplyCharSpeeds').onclick=()=>{
+  charSpeedMults=saveCharSpeedMults({
+    0:$('adminSpeedPorong')?$('adminSpeedPorong').value:DEFAULT_CHAR_SPEED_MULTS[0],
+    1:$('adminSpeedLumi')?$('adminSpeedLumi').value:DEFAULT_CHAR_SPEED_MULTS[1],
+    2:$('adminSpeedBlack')?$('adminSpeedBlack').value:DEFAULT_CHAR_SPEED_MULTS[2]
+  });
+  syncAdminCharSpeedInputs();
+  course=buildCourse(floor);
+  hud();
+  toast(`⚡ 캐릭터 속도 배율 본게임 적용! (포롱 ${charSpeedMults[0]} · 루미 ${charSpeedMults[1]} · 블랙 ${charSpeedMults[2]})`);
+};
+if($('adminResetCharSpeeds'))$('adminResetCharSpeeds').onclick=()=>{
+  charSpeedMults=saveCharSpeedMults({...DEFAULT_CHAR_SPEED_MULTS});
+  syncAdminCharSpeedInputs();
+  course=buildCourse(floor);
+  hud();
+  toast('🔄 캐릭터 속도 배율 기본값 복원 (1.00 / 0.85 / 1.12)');
+};
 function syncAdminGoLabel(){
   const mode= $('adminMode')?$('adminMode').value:'coop';
   const charIdx=$('adminChar')?clampCharIdx(Number($('adminChar').value)):0;

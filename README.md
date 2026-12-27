@@ -1,11 +1,11 @@
 # starlight-racing
-STARLIGHT RACING — 별빛 무한의 탑 (`MASTER 29-06 · 블랙(엄마) 세부 외형 & GLB 단일 렌더링`)
+STARLIGHT RACING — 별빛 무한의 탑 (`MASTER 30-01 · 블랙(엄마) 세부 외형 & GLB 단일 렌더링`)
 
-## 주요 업데이트 (MASTER 29-06)
+## 주요 업데이트 (MASTER 30-01)
 - **기본 3D 폴백 완전 제거 및 GLB 단일 렌더링 전환**:
   - 포롱·루미·블랙 모두 Blender GLB 모델만 단독 렌더링 (`characters_rig.js`·내장 폴백 완전 비활성화)
   - 단일 활성 슬롯 + WebGL GPU 버퍼/텍스처 즉시 해제(`disposeActive`) + `requestSeq`/`AbortController` Race Condition 차단으로 빠른 연속 전환 시에도 중복·잔상·덮어쓰기 0건
-  - `sw.js` 캐시 갱신(`master29_06_glbonly1`) 및 캐시 버스터(`?v=m29_06_glbonly`) 적용
+  - `sw.js` 캐시 갱신(`master30_02_swfix`) 및 캐시 버스터(`?v=m29_06_glbonly`) 적용
 - **블랙(엄마 · 와이프 전용) 3D 외형 정밀 보완 (`refs/Park-black.png` 기준)**:
   - 에스프레소 브라운 6:4 이마 오픈 S웨이브 중단발 일체형 헤어, 곡선 눈썹, 틴티드 브라운 렌즈 너머 눈매·캐치라이트가 살아 있는 오버사이즈 선글라스, 다정한 볼터치·미소
   - 화이트 새틴 오프숄더 사선 크로스오버 드레이프 + 블랙 펄 이브닝 랩 드레스(미세 스타더스트 펄 + 비대칭 하이로우 슬릿) + 블랙 벨트 & 좌측 화이트 새시 리본

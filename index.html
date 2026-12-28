@@ -479,21 +479,27 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
 
   <div class="modal hidden" id="syncModal" aria-hidden="true">
     <div class="card">
-      <h1>☁️ 3기기 하이브리드 동기화</h1>
-      <p class="small">포롱·루미·블랙의 라운드, 코인(조각), 대결 티켓, 해금 정보가 localStorage 우선 + Firebase RTDB 자동 동기화로 안전하게 보관돼요.</p>
-      <div class="syncCodeBox" id="syncCodeDisplay">------</div>
-      <div class="small" id="syncCharCodesBox" style="margin:6px 0;line-height:1.5">캐릭터 고정 코드: 미발급</div>
-      <div class="small" id="syncStatusText">상태: 로컬 자동 저장 활성</div>
+      <h1>☁️ 가족 고정 코드 동기화</h1>
+      <p class="small">라운드가 끝나면 자동으로 백업돼요. 캐릭터별 고정 4자리 코드를 눌러 바로 동기화/복원할 수 있어요.</p>
+      <div class="modalActions" id="syncCharPicker" style="margin:6px 0">
+        <button class="btn alt" type="button" data-sync-char="porong" data-sync-code="0328">👑 포롱 · 0328</button>
+        <button class="btn alt" type="button" data-sync-char="lumi" data-sync-code="0402">🌸 루미 · 0402</button>
+        <button class="btn alt" type="button" data-sync-char="black" data-sync-code="0205">🖤 블랙 · 0205</button>
+      </div>
+      <div class="syncCodeBox" id="syncCodeDisplay">👑 포롱 · 0328</div>
+      <div class="small" id="syncStatusBadge" style="margin:4px 0;font-weight:900;color:#9df8dc">💾 로컬 백업 준비됨</div>
+      <div class="small" id="syncTimeInfo" style="margin:2px 0">로컬 백업: 기록 없음 · 원격 백업: 대기 중</div>
+      <div class="small" id="syncStatusText" style="margin-top:4px">상태: 로컬 자동 저장 활성</div>
       <div class="modalActions">
-        <button class="btn" id="syncSeedAllBtn" type="button">🌱 패드 기준 1회 전체 업로드</button>
-        <button class="btn alt" id="syncPushBtn" type="button">☁️ 지금 백업/동기화</button>
+        <button class="btn" id="syncPushBtn" type="button">☁️ 지금 백업/동기화</button>
+        <button class="btn alt" id="syncSeedAllBtn" type="button">🌱 3캐릭터 전체 동기화</button>
         <button class="btn ghost" id="syncCopyBtn" type="button">📋 코드 복사</button>
       </div>
-      <hr style="border:0;border-top:1px solid #ffffff2a;margin:12px 0">
-      <p class="small" style="margin:4px 0">다른 기기의 6~8자리 코드로 복구 (높은 라운드 우선 → 최신 updatedAt 병합)</p>
-      <input class="syncInput" id="syncRestoreInput" type="text" maxlength="8" placeholder="6~8자리 코드 입력" autocomplete="off">
+      <hr style="border:0;border-top:1px solid #ffffff2a;margin:10px 0">
+      <p class="small" style="margin:4px 0">고정 4자리 코드 입력 (0328 / 0402 / 0205 · 구버전 6~8자리 호환)</p>
+      <input class="syncInput" id="syncRestoreInput" type="text" maxlength="8" inputmode="numeric" placeholder="0328 / 0402 / 0205" autocomplete="off">
       <div class="modalActions">
-        <button class="btn" id="syncRestoreBtn" type="button">📥 코드로 복구하기</button>
+        <button class="btn" id="syncRestoreBtn" type="button">📥 코드로 동기화/복원</button>
         <button class="btn ghost" id="syncCloseBtn" type="button">닫기</button>
       </div>
     </div>
@@ -639,7 +645,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
 <script src="./config/config.fallback.js?v=m30_01_black_ai"></script>
 <script src="./assets/data/scenery_pack.js?v=m30_01_black_ai"></script>
 <script src="./assets/js/glb_slot_loader.js?v=m30_01_black_ai"></script>
-<script src="./assets/js/sync_duel.js?v=m30_01_black_ai"></script>
+<script src="./assets/js/sync_duel.js?v=m30_04_sync"></script>
 <script>
 (()=>{'use strict';
 let persistentSave=true;
@@ -1952,7 +1958,7 @@ function finishFinalize(){
     const floorGain=isRankedDuel&&res.floorReward>0?Math.min(1,res.floorReward):0;
     if(floorGain>0)prof.floor=Math.min(Number.MAX_SAFE_INTEGER,prof.floor+floorGain);
     saveProfile(activeChar,prof);
-    if(!adminTest&&syncMgr)syncMgr.syncBoundOrActive(getCharKey(activeChar)).catch(()=>{});
+    if(!adminTest&&syncMgr)syncMgr.autoBackupOnRoundEnd(getCharKey(activeChar),{score}).catch(()=>{});
     floor=prof.floor;shards=prof.shards;
     endClip=res.outcome==='win'?'GoalCeremony':(res.outcome==='draw'?'Victory':'Fail');
     fanfare(res.outcome!=='lose');
@@ -2133,7 +2139,7 @@ function finishFinalize(){
       raf=requestAnimationFrame(ts=>loop(ts,runLoopToken));
     };
   }
-  if(!adminTest&&syncMgr)syncMgr.syncBoundOrActive(getCharKey(activeChar)).catch(()=>{});
+  if(!adminTest&&syncMgr)syncMgr.autoBackupOnRoundEnd(getCharKey(activeChar),{score}).catch(()=>{});
   hud();
   last=performance.now();
   cancelAnimationFrame(raf);
@@ -2806,16 +2812,7 @@ if(window.StarlightSyncManager){
       hud();
     },
     onStatus:(st)=>{
-      const el=$('syncStatusText');
-      if(el){
-        const ts=new Date(st.updatedAt||Date.now()).toLocaleTimeString('ko-KR');
-        let modeTxt='로컬에만 저장됨 (서버 미연결 — 다른 기기 복구 불가)';
-        if(st.mode==='rtdb')modeTxt=`Firebase RTDB 클라우드 동기화 완료 (HTTP ${st.httpStatus||200} · 다른 기기 복구 가능)`;
-        else if(st.mode==='local_unconfigured')modeTxt='로컬에만 저장됨 (Firebase RTDB 미설정 — 다른 기기 복구 불가)';
-        else if(st.mode==='local_offline')modeTxt='로컬에만 저장됨 (오프라인 — 다른 기기 복구 불가)';
-        else if(st.mode==='local_upload_failed')modeTxt=`로컬에만 저장됨 (서버 업로드 실패: ${st.reason||'오류'} — 다른 기기 복구 불가)`;
-        el.textContent=`상태: ${modeTxt} (${ts})`;
-      }
+      renderSyncUi(st);
     }
   });
 }
@@ -2831,23 +2828,92 @@ if(window.StarlightDuelManager){
     }
   });
 }
-function renderSyncCharCodes(){
-  const box=$('syncCharCodesBox');
-  if(!box||!syncMgr)return;
-  const meta=syncMgr.getSyncMeta();
-  const c=meta.charCodes||{};
-  const boundTxt=meta.boundCharKey?` · 연결됨: ${meta.boundCharKey}(${meta.boundCode})`:'';
-  box.innerHTML=`👑 포롱: <b>${c.porong||'미발급'}</b> · 🌸 루미: <b>${c.lumi||'미발급'}</b> · 🖤 블랙: <b>${c.black||'미발급'}</b>${boundTxt}`;
+const FIXED_CHAR_SYNC_CODES={porong:'0328',lumi:'0402',black:'0205'};
+const FIXED_CHAR_LABELS={porong:'👑 포롱 (언니)',lumi:'🌸 루미 (동생)',black:'🖤 블랙 (엄마)'};
+let pendingCrossCharBind=null;
+function formatSyncTime(ts){
+  return ts?new Date(ts).toLocaleTimeString('ko-KR'):'기록 없음';
 }
+function renderSyncUi(st){
+  if(!syncMgr)return;
+  const meta=syncMgr.getSyncMeta();
+  const activeKey=getCharKey(activeChar);
+  const selKey=meta.boundCharKey||activeKey;
+  const selCode=FIXED_CHAR_SYNC_CODES[selKey]||'0328';
+  if($('syncCodeDisplay'))$('syncCodeDisplay').textContent=`${FIXED_CHAR_LABELS[selKey]||selKey} · ${selCode}`;
+  document.querySelectorAll('#syncCharPicker [data-sync-char]').forEach(btn=>{
+    const on=btn.dataset.syncChar===selKey;
+    btn.classList.toggle('alt',!on);
+    btn.style.outline=on?'2px solid #ffe485':'none';
+  });
+  const mode=(st&&st.mode)||meta.lastSyncMode||'local';
+  const statusTag=(st&&st.lastSyncStatus)||meta.lastSyncStatus||'IDLE';
+  const badge=$('syncStatusBadge');
+  if(badge){
+    if(statusTag==='SYNCED'||mode==='rtdb'){
+      badge.textContent='✅ 동기화 완료 (로컬 + 원격)';
+      badge.style.color='#9df8dc';
+    }else if(statusTag==='REMOTE_AUTH_BLOCKED'||mode==='local_auth_blocked'){
+      badge.textContent='🔒 로컬 저장됨 · 원격 권한 확인 필요';
+      badge.style.color='#ffb3c6';
+    }else if(statusTag==='OFFLINE_QUEUED'||mode==='local_offline'||mode==='local_unconfigured'||mode==='local_pending'||meta.pendingSync){
+      badge.textContent='📡 오프라인 · 로컬 저장됨 (연결 시 자동 동기화)';
+      badge.style.color='#ffe8a2';
+    }else if(mode==='local_upload_failed'){
+      badge.textContent='⚠️ 로컬 저장됨 · 연결 시 자동 동기화 대기';
+      badge.style.color='#ffe8a2';
+    }else{
+      badge.textContent='💾 로컬 백업 활성';
+      badge.style.color='#9df8dc';
+    }
+  }
+  if($('syncTimeInfo')){
+    const locTxt=formatSyncTime(meta.lastLocalBackupAt);
+    const remTxt=meta.lastRemoteBackupAt?formatSyncTime(meta.lastRemoteBackupAt):(meta.pendingSync?'연결 시 자동 동기화 대기':'기록 없음');
+    $('syncTimeInfo').textContent=`로컬 백업: ${locTxt} · 원격 백업: ${remTxt}`;
+  }
+  if($('syncStatusText')){
+    const ts=new Date((st&&st.updatedAt)||meta.lastSyncAt||Date.now()).toLocaleTimeString('ko-KR');
+    let modeTxt='오프라인 · 로컬 저장됨 (연결 시 자동 동기화)';
+    if(statusTag==='SYNCED'||mode==='rtdb')modeTxt=`클라우드 동기화 완료 (HTTP ${(st&&st.httpStatus)||200})`;
+    else if(statusTag==='REMOTE_AUTH_BLOCKED'||mode==='local_auth_blocked')modeTxt='로컬 저장됨 · 원격 권한 확인 필요 (HTTP 401/403)';
+    else if(mode==='local_offline'||statusTag==='OFFLINE_QUEUED')modeTxt='오프라인 · 로컬 저장됨 (연결 시 자동 동기화)';
+    $('syncStatusText').textContent=`상태: ${modeTxt} (${ts})`;
+  }
+}
+async function applyFixedCharCodeBinding(charKey,code,requireCrossCheck=true){
+  if(!syncMgr)return;
+  const curKey=getCharKey(activeChar);
+  if(requireCrossCheck&&charKey!==curKey){
+    pendingCrossCharBind={charKey,code};
+    pendingRestoreCode=null;
+    $('syncConfirmDesc').innerHTML=`현재 선택된 캐릭터는 <b>${FIXED_CHAR_LABELS[curKey]} (${FIXED_CHAR_SYNC_CODES[curKey]})</b>예요.<br><br>`+
+      `다른 캐릭터 <b>${FIXED_CHAR_LABELS[charKey]} (${code})</b> 데이터로 전환·병합할까요?<br>`+
+      `<span class="small">(기존 캐릭터 저장은 유지되며, 각 캐릭터의 최고 층과 해금 아이템은 안전하게 보존돼요.)</span>`;
+    $('syncConfirmModal').classList.remove('hidden');
+    $('syncConfirmModal').setAttribute('aria-hidden','false');
+    return;
+  }
+  const bound=await syncMgr.bindByCharCode(code);
+  if(bound&&bound.matched){
+    const idx=CHAR_KEYS_ORDER.indexOf(bound.boundCharKey);
+    if(idx>=0&&idx!==activeChar)setSelectedChar(idx,false);
+    applyActiveProfileToRuntime();
+    renderSyncUi(bound.syncRes);
+    hud();
+    const okRemote=bound.syncRes&&bound.syncRes.ok;
+    toast(okRemote?`✅ ${FIXED_CHAR_LABELS[bound.boundCharKey]} (${bound.boundCode}) 동기화 완료!`:`💾 ${FIXED_CHAR_LABELS[bound.boundCharKey]} (${bound.boundCode}) 로컬 백업 연결 (원격 대기)`,3800);
+  }
+}
+const CHAR_KEYS_ORDER=['porong','lumi','black'];
 function openSyncModal(){
   if(!syncMgr)return;
   syncLobbyVisibility(false);
-  $('syncCodeDisplay').textContent=syncMgr.syncCode;
   $('syncRestoreInput').value='';
-  renderSyncCharCodes();
+  renderSyncUi();
   $('syncModal').classList.remove('hidden');
   $('syncModal').setAttribute('aria-hidden','false');
-  syncMgr.syncBoundOrActive(getCharKey(activeChar)).then(renderSyncCharCodes).catch(()=>{});
+  syncMgr.retryPendingBackup(getCharKey(activeChar)).then(()=>renderSyncUi()).catch(()=>{});
 }
 function closeSyncModal(){
   $('syncModal').classList.add('hidden');
@@ -2857,54 +2923,71 @@ function closeSyncModal(){
 if($('dockSync'))$('dockSync').onclick=openSyncModal;
 if($('syncCloseBtn'))$('syncCloseBtn').onclick=closeSyncModal;
 if($('syncModal'))$('syncModal').addEventListener('click',e=>{if(e.target===$('syncModal'))closeSyncModal();});
+document.querySelectorAll('#syncCharPicker [data-sync-char]').forEach(btn=>{
+  btn.onclick=()=>{
+    const k=btn.dataset.syncChar;
+    const c=String(btn.dataset.syncCode||'').trim();
+    if($('syncRestoreInput'))$('syncRestoreInput').value=c;
+    applyFixedCharCodeBinding(k,c,true);
+  };
+});
 if($('syncSeedAllBtn'))$('syncSeedAllBtn').onclick=async()=>{
   if(!syncMgr)return;
   const r=await syncMgr.seedAllFixedCharacters();
-  renderSyncCharCodes();
-  toast(r.ok?`🌱 3캐릭터 고정 코드 업로드 완료! (포롱:${r.charCodes.porong} · 루미:${r.charCodes.lumi} · 블랙:${r.charCodes.black})`:'⚠️ 일부 캐릭터 업로드가 로컬에만 반영됐어요. 네트워크/RTDB를 확인해 주세요.',4500);
+  renderSyncUi();
+  toast(r.ok?'🌱 포롱(0328)·루미(0402)·블랙(0205) 전체 동기화 완료!':'💾 로컬 백업 완료 (원격 대기)',4000);
 };
 if($('syncPushBtn'))$('syncPushBtn').onclick=async()=>{
   if(!syncMgr)return;
   const r=await syncMgr.syncBoundOrActive(getCharKey(activeChar));
-  renderSyncCharCodes();
-  toast(r.ok?`☁️ 클라우드 동기화 완료 (HTTP ${r.httpStatus||200}) · 코드: ${r.code}`:`⚠️ ${r.reason||'로컬에만 저장됨 (서버 업로드 실패)'}`,4200);
+  await syncMgr.flushPendingSync({trigger:'manual',force:true}).catch(()=>{});
+  renderSyncUi(r);
+  toast(r.ok?`☁️ 동기화 완료! (${FIXED_CHAR_LABELS[r.charKey]||''} · ${r.code})`:(r.lastSyncStatus==='REMOTE_AUTH_BLOCKED'?'🔒 로컬 저장됨 · 원격 권한 확인 필요':'📡 오프라인 · 로컬 저장됨 (연결 시 자동 동기화)'),3800);
 };
 if($('syncCopyBtn'))$('syncCopyBtn').onclick=()=>{
   if(!syncMgr)return;
-  if(navigator.clipboard)navigator.clipboard.writeText(syncMgr.syncCode).catch(()=>{});
-  toast(`📋 백업 코드 ${syncMgr.syncCode} 복사 완료!`);
+  const k=syncMgr.getSyncMeta().boundCharKey||getCharKey(activeChar);
+  const code=FIXED_CHAR_SYNC_CODES[k]||'0328';
+  if(navigator.clipboard)navigator.clipboard.writeText(code).catch(()=>{});
+  toast(`📋 고정 코드 ${code} 복사 완료!`);
 };
 if($('syncRestoreBtn'))$('syncRestoreBtn').onclick=async()=>{
   if(!syncMgr)return;
-  const code=$('syncRestoreInput').value.trim().toUpperCase();
-  const bound=await syncMgr.bindByCharCode(code);
-  if(bound&&bound.matched){
-    applyActiveProfileToRuntime();
-    renderSyncCharCodes();
-    hud();
-    toast(`🔗 캐릭터 고정 코드 연결 완료! (${bound.boundCharKey} · ${bound.boundCode})`,4200);
+  const raw=String($('syncRestoreInput').value||'').trim();
+  const fixedChar=window.StarlightSyncMerge&&window.StarlightSyncMerge.resolveCharByCode(raw);
+  if(fixedChar){
+    await applyFixedCharCodeBinding(fixedChar,raw,true);
     return;
   }
+  const code=raw.toUpperCase();
   const res=await syncMgr.restoreFromCode(code,false);
-  if(!res.ok&&!res.needsConfirm){toast(res.reason||'코드를 확인해 주세요.');return;}
+  if(!res.ok&&!res.needsConfirm){toast(res.reason||'고정 코드(0328 / 0402 / 0205)를 확인해 주세요.');return;}
+  pendingCrossCharBind=null;
   pendingRestoreCode=res.code;
   const p=res.preview&&res.preview.profiles||{};
-  $('syncConfirmDesc').innerHTML=`코드 <b>${res.code}</b> 백업을 불러와 현재 기기와 병합/덮어쓰기할까요?<br><br>`+
-    `👑 포롱: ${p.porong?p.porong.floor:1}층 · ✨${p.porong?p.porong.shards:0} · 🎟️${p.porong?p.porong.duelTickets:0}<br>`+
-    `🌸 루미: ${p.lumi?p.lumi.floor:1}층 · ✨${p.lumi?p.lumi.shards:0} · 🎟️${p.lumi?p.lumi.duelTickets:0}<br>`+
-    `🖤 블랙: ${p.black?p.black.floor:1}층 · ✨${p.black?p.black.shards:0} · 🎟️${p.black?p.black.duelTickets:0}<br><br>`+
-    `<span class="small">(병합 규칙: 높은 라운드 우선 → 최신 updatedAt 반영)</span>`;
+  $('syncConfirmDesc').innerHTML=`코드 <b>${res.code}</b> 백업을 불러와 현재 기기와 병합할까요?<br><br>`+
+    `👑 포롱(0328): ${p.porong?p.porong.floor:1}층 · ✨${p.porong?p.porong.shards:0}<br>`+
+    `🌸 루미(0402): ${p.lumi?p.lumi.floor:1}층 · ✨${p.lumi?p.lumi.shards:0}<br>`+
+    `🖤 블랙(0205): ${p.black?p.black.floor:1}층 · ✨${p.black?p.black.shards:0}<br><br>`+
+    `<span class="small">(병합 규칙: 최고 층/점수 보존 · 해금 합집합 · 최신 updatedAt 반영)</span>`;
   $('syncConfirmModal').classList.remove('hidden');
   $('syncConfirmModal').setAttribute('aria-hidden','false');
 };
 if($('syncConfirmYes'))$('syncConfirmYes').onclick=async()=>{
   $('syncConfirmModal').classList.add('hidden');
   $('syncConfirmModal').setAttribute('aria-hidden','true');
-  if(!syncMgr||!pendingRestoreCode)return;
+  if(!syncMgr)return;
+  if(pendingCrossCharBind){
+    const target=pendingCrossCharBind;
+    pendingCrossCharBind=null;
+    await applyFixedCharCodeBinding(target.charKey,target.code,false);
+    return;
+  }
+  if(!pendingRestoreCode)return;
   const res=await syncMgr.restoreFromCode(pendingRestoreCode,true);
   pendingRestoreCode=null;
   if(res.ok){
-    $('syncCodeDisplay').textContent=syncMgr.syncCode;
+    renderSyncUi();
     toast(`✅ 코드 ${res.code} 복구 및 병합 완료!`);
     closeSyncModal();
   }else{
@@ -2912,10 +2995,19 @@ if($('syncConfirmYes'))$('syncConfirmYes').onclick=async()=>{
   }
 };
 if($('syncConfirmNo'))$('syncConfirmNo').onclick=()=>{
+  pendingCrossCharBind=null;
   pendingRestoreCode=null;
   $('syncConfirmModal').classList.add('hidden');
   $('syncConfirmModal').setAttribute('aria-hidden','true');
 };
+if(syncMgr&&!adminTest){
+  syncMgr.flushPendingSync({trigger:'boot'}).then(()=>renderSyncUi()).catch(()=>{});
+}
+window.addEventListener('online',()=>{
+  if(!adminTest&&syncMgr){
+    syncMgr.flushPendingSync({trigger:'online'}).then(()=>renderSyncUi()).catch(()=>{});
+  }
+});
 
 const duelSession={
   active:false,
@@ -3296,6 +3388,8 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     if(state==='run'||state==='countdown')$('pauseOpen').click();
     if(!adminTest&&syncMgr)syncMgr.flushOnExit(getCharKey(activeChar));
+  }else{
+    if(!adminTest&&syncMgr)syncMgr.flushPendingSync({trigger:'foreground'}).then(()=>renderSyncUi()).catch(()=>{});
   }
 });
 window.addEventListener('pagehide',()=>{if(!adminTest&&syncMgr)syncMgr.flushOnExit(getCharKey(activeChar));});

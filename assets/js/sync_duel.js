@@ -6,6 +6,8 @@
 
   const SYNC_CODE_KEY = 'star_sync_code_v1';
   const SYNC_BACKUP_PREFIX = 'star_sync_backup_';
+  const SYNC_PREV_PREFIX = 'star_profile_prev_';
+  const SYNC_META_KEY = 'star_sync_meta_v1';
   const CHAR_CODES_KEY = 'star_char_codes_v1';
   const BOUND_CHAR_CODE_KEY = 'star_bound_char_code';
   const BOUND_CHAR_KEY = 'star_bound_char_key';
@@ -14,6 +16,21 @@
   const DUEL_CHANNEL = 'starlight_duel_v1';
   const CHAR_KEYS = ['porong', 'lumi', 'black'];
   const COOP_PAIR_IDS = ['porong_lumi', 'porong_black', 'lumi_black'];
+  const CHAR_SYNC_CODES = Object.freeze({
+    porong: '0328',
+    lumi: '0402',
+    black: '0205'
+  });
+  const CODE_TO_CHAR = Object.freeze({
+    '0328': 'porong',
+    '0402': 'lumi',
+    '0205': 'black'
+  });
+  const CHAR_LABELS = Object.freeze({
+    porong: '👑 포롱 (언니)',
+    lumi: '🌸 루미 (동생)',
+    black: '🖤 블랙 (엄마)'
+  });
 
   function safeParse(raw, fallback) {
     try {
@@ -58,6 +75,7 @@
       : DAILY_DUEL_TICKETS;
     return {
       floor: Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(Number(d.floor) || 1))),
+      bestScore: Math.max(0, Math.floor(Number(d.bestScore) || 0)),
       shards: Math.max(0, Math.floor(Number(d.shards) || 0)),
       duelTickets,
       duelTicketDate: todayKst,
@@ -77,8 +95,22 @@
     return out;
   }
 
+  function normalizeFixedCode(rawCode) {
+    const s = String(rawCode ?? '').trim();
+    return /^\d{4}$/.test(s) ? s : '';
+  }
+
   function normalizeBackupCode(rawCode) {
-    return String(rawCode || '').trim().toUpperCase();
+    const s = String(rawCode ?? '').trim().toUpperCase();
+    return s;
+  }
+
+  function resolveCharByCode(rawCode) {
+    const fixed = normalizeFixedCode(rawCode);
+    if (fixed && Object.prototype.hasOwnProperty.call(CODE_TO_CHAR, fixed)) {
+      return CODE_TO_CHAR[fixed];
+    }
+    return '';
   }
 
   function generateRoomCode4() {
@@ -86,32 +118,43 @@
   }
 
   /**
-   * Merge rule (Phase C-1):
-   * 1) Higher floor/round always wins.
-   * 2) On tie, latest updatedAt wins.
-   * 3) Unlocks (owned) are unioned so unlocked items are never lost.
+   * Monotonic merge rule (mergeSaveData / mergeProfile):
+   * 1) Highest floor, bestScore, coopClears always preserved (Math.max).
+   * 2) Unlocked items (owned / equipped) are unioned so unlocks are never lost.
+   * 3) Currency/current state (shards, duelTickets) follows latest updatedAt,
+   *    with defensive Math.max fallback when updatedAt is missing on legacy saves.
    */
-  function mergeProfile(localRaw, remoteRaw) {
+  function mergeSaveData(localRaw, remoteRaw) {
     const a = normalizeProfile(localRaw);
     const b = normalizeProfile(remoteRaw);
-    const preferRemote =
+    const aTs = Number(a.updatedAt) || 0;
+    const bTs = Number(b.updatedAt) || 0;
+    const preferRemoteByFloor =
       b.floor > a.floor ||
-      (b.floor === a.floor && b.updatedAt > a.updatedAt);
-    const win = preferRemote ? b : a;
-    const lose = preferRemote ? a : b;
+      (b.floor === a.floor && bTs > aTs);
+    const preferRemoteByTime =
+      bTs > aTs ||
+      (bTs === aTs && b.floor > a.floor);
+    const win = preferRemoteByFloor ? b : a;
+    const lose = preferRemoteByFloor ? a : b;
+    const timeWin = preferRemoteByTime ? b : a;
     const mergedOwned = uniqIds([...win.owned, ...lose.owned]);
     const mergedEquipped = uniqIds([...win.equipped, ...lose.equipped]).filter(id => mergedOwned.some(o => String(o) === String(id)));
+    const shards = (aTs === 0 && bTs === 0) ? Math.max(a.shards, b.shards) : timeWin.shards;
+    const duelTickets = (aTs === 0 && bTs === 0) ? Math.max(a.duelTickets, b.duelTickets) : timeWin.duelTickets;
     return {
       floor: Math.max(a.floor, b.floor),
-      shards: Math.max(a.shards, b.shards),
-      duelTickets: Math.max(win.duelTickets, lose.duelTickets),
+      bestScore: Math.max(a.bestScore, b.bestScore),
+      shards,
+      duelTickets,
       duelTicketDate: getKstDateKey(),
       coopClears: Math.max(a.coopClears, b.coopClears),
       owned: mergedOwned,
       equipped: mergedEquipped,
-      updatedAt: Math.max(a.updatedAt, b.updatedAt, Date.now())
+      updatedAt: Math.max(aTs, bTs, Date.now())
     };
   }
+  const mergeProfile = mergeSaveData;
 
   function mergeSnapshots(localSnap, remoteSnap) {
     const loc = localSnap && typeof localSnap === 'object' ? localSnap : {};
@@ -154,13 +197,23 @@
       this.onMerged = opts.onMerged || (() => {});
       this.onStatus = opts.onStatus || (() => {});
       this.deviceId = this._ensureDeviceId();
-      this.syncCode = this._ensureSyncCode();
       this.charCodes = this._loadCharCodes();
       this.boundCharKey = this._loadBoundCharKey();
-      this.boundCode = normalizeBackupCode(this.storage.getItem(BOUND_CHAR_CODE_KEY) || '');
-      this.seeded = this.storage.getItem(CHAR_SEEDED_KEY) === '1' || CHAR_KEYS.every(k => /^[A-Z0-9]{6,8}$/.test(this.charCodes[k] || ''));
-      this.lastSyncAt = 0;
-      this.lastSyncMode = 'local';
+      this.boundCode = this._loadBoundCode();
+      this.syncCode = this._ensureSyncCode();
+      this.seeded = true;
+      const savedMeta = safeParse(this.storage.getItem(SYNC_META_KEY), {});
+      this.charSyncMeta = this._initCharSyncMeta(savedMeta.charSyncMeta);
+      this.lastLocalBackupAt = Number(savedMeta.lastLocalBackupAt) || 0;
+      this.lastRemoteBackupAt = Number(savedMeta.lastRemoteBackupAt) || 0;
+      this.pendingRemoteSync = !!savedMeta.pendingRemoteSync || this.hasPendingSync();
+      this.lastSyncAt = Math.max(this.lastLocalBackupAt, this.lastRemoteBackupAt);
+      this.lastSyncMode = savedMeta.lastSyncMode || 'local';
+      this.lastSyncStatus = savedMeta.lastSyncStatus || 'IDLE';
+      this._lastAutoBackupAt = 0;
+      this._autoBackupInFlight = null;
+      this._flushInFlight = null;
+      this._lastFlushAt = 0;
       this._bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_CHANNEL) : null;
       if (this._bc) {
         this._bc.onmessage = (ev) => {
@@ -183,38 +236,111 @@
     }
 
     _ensureSyncCode() {
-      let code = (this.storage.getItem(SYNC_CODE_KEY) || '').trim().toUpperCase();
-      if (!/^[A-Z0-9]{6,8}$/.test(code)) {
-        code = generateCode(6);
-        this.storage.setItem(SYNC_CODE_KEY, code);
+      const bound = this.boundCharKey && CHAR_SYNC_CODES[this.boundCharKey];
+      if (bound) {
+        this.storage.setItem(SYNC_CODE_KEY, bound);
+        return bound;
       }
+      let code = normalizeBackupCode(this.storage.getItem(SYNC_CODE_KEY) || '');
+      if (/^\d{4}$/.test(code) && CODE_TO_CHAR[code]) return code;
+      if (/^[A-Z0-9]{6,8}$/.test(code)) return code;
+      code = CHAR_SYNC_CODES.porong;
+      this.storage.setItem(SYNC_CODE_KEY, code);
       return code;
     }
 
     _loadCharCodes() {
-      const raw = safeParse(this.storage.getItem(CHAR_CODES_KEY), {});
-      const out = {};
-      for (const k of CHAR_KEYS) {
-        const c = normalizeBackupCode(raw && raw[k]);
-        if (/^[A-Z0-9]{6,8}$/.test(c)) out[k] = c;
-      }
-      return out;
+      // Fixed family 4-digit codes (leading zeros preserved as strings)
+      const fixed = { ...CHAR_SYNC_CODES };
+      this.storage.setItem(CHAR_CODES_KEY, JSON.stringify(fixed));
+      return fixed;
     }
 
-    _saveCharCodes(map) {
-      const clean = {};
-      for (const k of CHAR_KEYS) {
-        const c = normalizeBackupCode(map && map[k]);
-        if (/^[A-Z0-9]{6,8}$/.test(c)) clean[k] = c;
-      }
-      this.charCodes = clean;
-      this.storage.setItem(CHAR_CODES_KEY, JSON.stringify(clean));
-      return clean;
+    _saveCharCodes() {
+      const fixed = { ...CHAR_SYNC_CODES };
+      this.charCodes = fixed;
+      this.storage.setItem(CHAR_CODES_KEY, JSON.stringify(fixed));
+      return fixed;
     }
 
     _loadBoundCharKey() {
       const k = String(this.storage.getItem(BOUND_CHAR_KEY) || '').trim();
-      return CHAR_KEYS.includes(k) ? k : '';
+      if (CHAR_KEYS.includes(k)) return k;
+      const c = normalizeFixedCode(this.storage.getItem(BOUND_CHAR_CODE_KEY) || '');
+      return c && CODE_TO_CHAR[c] ? CODE_TO_CHAR[c] : '';
+    }
+
+    _loadBoundCode() {
+      const saved = normalizeFixedCode(this.storage.getItem(BOUND_CHAR_CODE_KEY) || '');
+      if (saved && CODE_TO_CHAR[saved]) return saved;
+      if (this.boundCharKey && CHAR_SYNC_CODES[this.boundCharKey]) {
+        const migrated = CHAR_SYNC_CODES[this.boundCharKey];
+        this.storage.setItem(BOUND_CHAR_CODE_KEY, migrated);
+        return migrated;
+      }
+      return '';
+    }
+
+    _initCharSyncMeta(rawMap) {
+      const src = rawMap && typeof rawMap === 'object' ? rawMap : {};
+      const out = {};
+      for (const k of CHAR_KEYS) {
+        const m = src[k] && typeof src[k] === 'object' ? src[k] : {};
+        out[k] = {
+          code: CHAR_SYNC_CODES[k],
+          pendingSync: !!m.pendingSync,
+          pendingUpdatedAt: Number(m.pendingUpdatedAt) || 0,
+          lastLocalBackupAt: Number(m.lastLocalBackupAt) || 0,
+          lastRemoteBackupAt: Number(m.lastRemoteBackupAt) || 0,
+          lastSyncStatus: String(m.lastSyncStatus || 'IDLE'),
+          failCount: Math.max(0, Math.floor(Number(m.failCount) || 0)),
+          nextRetryAt: Number(m.nextRetryAt) || 0
+        };
+      }
+      return out;
+    }
+
+    hasPendingSync() {
+      return CHAR_KEYS.some(k => !!(this.charSyncMeta && this.charSyncMeta[k] && this.charSyncMeta[k].pendingSync));
+    }
+
+    _updateCharMeta(charKey, patch = {}) {
+      if (!CHAR_KEYS.includes(charKey)) return null;
+      if (!this.charSyncMeta || !this.charSyncMeta[charKey]) {
+        this.charSyncMeta = this._initCharSyncMeta(this.charSyncMeta);
+      }
+      Object.assign(this.charSyncMeta[charKey], patch, { code: CHAR_SYNC_CODES[charKey] });
+      return this.charSyncMeta[charKey];
+    }
+
+    _saveSyncMeta(patch = {}) {
+      if (patch.lastLocalBackupAt != null) this.lastLocalBackupAt = Number(patch.lastLocalBackupAt) || 0;
+      if (patch.lastRemoteBackupAt != null) this.lastRemoteBackupAt = Number(patch.lastRemoteBackupAt) || 0;
+      if (patch.lastSyncMode != null) this.lastSyncMode = String(patch.lastSyncMode);
+      if (patch.lastSyncStatus != null) this.lastSyncStatus = String(patch.lastSyncStatus);
+      this.pendingRemoteSync = patch.pendingRemoteSync != null ? !!patch.pendingRemoteSync : this.hasPendingSync();
+      this.lastSyncAt = Math.max(this.lastLocalBackupAt, this.lastRemoteBackupAt, this.lastSyncAt);
+      this.storage.setItem(SYNC_META_KEY, JSON.stringify({
+        lastLocalBackupAt: this.lastLocalBackupAt,
+        lastRemoteBackupAt: this.lastRemoteBackupAt,
+        pendingRemoteSync: this.pendingRemoteSync,
+        lastSyncMode: this.lastSyncMode,
+        lastSyncStatus: this.lastSyncStatus,
+        charSyncMeta: this.charSyncMeta
+      }));
+    }
+
+    async _fetchWithTimeout(url, opts = {}, timeoutMs = 5000) {
+      if (typeof AbortController === 'undefined') {
+        return fetch(url, opts);
+      }
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal });
+      } finally {
+        clearTimeout(t);
+      }
     }
 
     _charMetaPath(charKey) {
@@ -230,85 +356,262 @@
     }
 
     async ensureFixedCharCodes() {
-      const codes = { ...this.charCodes };
+      const codes = this._saveCharCodes();
       const online = typeof navigator === 'undefined' || navigator.onLine !== false;
       for (const k of CHAR_KEYS) {
-        let code = normalizeBackupCode(codes[k] || '');
+        const code = CHAR_SYNC_CODES[k];
         const metaCodeUrl = this._rtdbEndpoint(`${this._charMetaPath(k)}/code`);
-        if (online && metaCodeUrl) {
-          try {
-            const res = await fetch(metaCodeUrl, { cache: 'no-store' });
-            if (res.ok) {
-              const remoteCode = normalizeBackupCode(await res.json());
-              if (/^[A-Z0-9]{6,8}$/.test(remoteCode)) {
-                code = remoteCode;
-              }
-            }
-          } catch (_) {}
-        }
-        if (!/^[A-Z0-9]{6,8}$/.test(code)) {
-          code = generateCode(6);
-        }
-        codes[k] = code;
         if (online && metaCodeUrl) {
           const now = Date.now();
           const codeUrl = this._rtdbEndpoint(this._charCodePath(code));
           try {
-            await fetch(metaCodeUrl, {
+            await this._fetchWithTimeout(metaCodeUrl, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(code)
-            });
+            }, 4000);
             if (codeUrl) {
-              await fetch(codeUrl, {
+              await this._fetchWithTimeout(codeUrl, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ charKey: k, createdAt: now })
-              });
+                body: JSON.stringify({ charKey: k, code, createdAt: now })
+              }, 4000);
             }
           } catch (_) {}
         }
       }
-      this._saveCharCodes(codes);
-      return { ...this.charCodes };
+      return { ...codes };
+    }
+
+    saveLocalBackup(charKey, extra = {}) {
+      if (!CHAR_KEYS.includes(charKey)) return null;
+      const key = 'star_profile_' + charKey;
+      const prevRaw = this.storage.getItem(key);
+      if (prevRaw) {
+        this.storage.setItem(SYNC_PREV_PREFIX + charKey, prevRaw);
+      }
+      const current = normalizeProfile(safeParse(prevRaw, {}));
+      if (extra && Number.isFinite(Number(extra.score))) {
+        current.bestScore = Math.max(current.bestScore, Math.floor(Number(extra.score)));
+      }
+      const now = Date.now();
+      current.updatedAt = Math.max(current.updatedAt, now);
+      this.storage.setItem(key, JSON.stringify(current));
+      const fixedCode = CHAR_SYNC_CODES[charKey];
+      const snap = this.getLocalSnapshot();
+      this.storage.setItem(SYNC_BACKUP_PREFIX + fixedCode, JSON.stringify(snap));
+      this._updateCharMeta(charKey, {
+        pendingSync: true,
+        pendingUpdatedAt: now,
+        lastLocalBackupAt: now,
+        lastSyncStatus: 'OFFLINE_QUEUED'
+      });
+      this._saveSyncMeta({
+        lastLocalBackupAt: now,
+        pendingRemoteSync: true,
+        lastSyncMode: 'local_pending',
+        lastSyncStatus: 'OFFLINE_QUEUED'
+      });
+      return { charKey, code: fixedCode, profile: current, savedAt: now };
     }
 
     async syncCharacter(charKey) {
       if (!CHAR_KEYS.includes(charKey)) return { ok: false, reason: 'invalid_char' };
       const localProf = normalizeProfile(safeParse(this.storage.getItem('star_profile_' + charKey), {}));
       const url = this._rtdbEndpoint(this._charDataPath(charKey));
+      const fixedCode = CHAR_SYNC_CODES[charKey];
+      const now = Date.now();
       if (!url) {
-        return { ok: false, mode: 'local_unconfigured', charKey, profile: localProf };
+        this._updateCharMeta(charKey, { pendingSync: true, pendingUpdatedAt: now, lastLocalBackupAt: now, lastSyncStatus: 'OFFLINE_QUEUED' });
+        this._saveSyncMeta({ lastLocalBackupAt: now, pendingRemoteSync: true, lastSyncMode: 'local_unconfigured', lastSyncStatus: 'OFFLINE_QUEUED' });
+        this.onStatus({ mode: 'local_unconfigured', lastSyncStatus: 'OFFLINE_QUEUED', charKey, code: fixedCode, httpStatus: 0, updatedAt: now });
+        return { ok: false, localSaved: true, mode: 'local_unconfigured', lastSyncStatus: 'OFFLINE_QUEUED', charKey, code: fixedCode, profile: localProf };
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return { ok: false, mode: 'local_offline', charKey, profile: localProf };
+        this._updateCharMeta(charKey, { pendingSync: true, pendingUpdatedAt: now, lastLocalBackupAt: now, lastSyncStatus: 'OFFLINE_QUEUED' });
+        this._saveSyncMeta({ lastLocalBackupAt: now, pendingRemoteSync: true, lastSyncMode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED' });
+        this.onStatus({ mode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED', charKey, code: fixedCode, httpStatus: 0, updatedAt: now });
+        return { ok: false, localSaved: true, mode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED', charKey, code: fixedCode, profile: localProf };
       }
       let remoteProf = null;
       try {
-        const gRes = await fetch(url, { cache: 'no-store' });
+        const gRes = await this._fetchWithTimeout(url, { cache: 'no-store' }, 4500);
         if (gRes.ok) {
           const d = await gRes.json();
           if (d && typeof d === 'object') remoteProf = d;
         }
       } catch (_) {}
-      const merged = remoteProf ? mergeProfile(localProf, remoteProf) : { ...localProf, updatedAt: Math.max(localProf.updatedAt, Date.now()) };
+      const merged = remoteProf ? mergeSaveData(localProf, remoteProf) : { ...localProf, updatedAt: Math.max(localProf.updatedAt, Date.now()) };
       this.storage.setItem('star_profile_' + charKey, JSON.stringify(merged));
+      this.storage.setItem(SYNC_BACKUP_PREFIX + fixedCode, JSON.stringify(this.getLocalSnapshot()));
       try {
-        const pRes = await fetch(url, {
+        const pRes = await this._fetchWithTimeout(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(merged)
-        });
+        }, 4500);
         if (!pRes.ok) {
-          return { ok: false, mode: 'local_upload_failed', httpStatus: pRes.status, charKey, profile: merged };
+          const isAuth = pRes.status === 401 || pRes.status === 403;
+          const statusTag = isAuth ? 'REMOTE_AUTH_BLOCKED' : 'OFFLINE_QUEUED';
+          const modeTag = isAuth ? 'local_auth_blocked' : 'local_upload_failed';
+          const prevFails = (this.charSyncMeta[charKey] && this.charSyncMeta[charKey].failCount) || 0;
+          const failCount = prevFails + 1;
+          const backoffMs = Math.min(300000, 15000 * Math.pow(2, failCount - 1));
+          const failAt = Date.now();
+          this._updateCharMeta(charKey, {
+            pendingSync: true,
+            pendingUpdatedAt: failAt,
+            lastLocalBackupAt: failAt,
+            lastSyncStatus: statusTag,
+            failCount,
+            nextRetryAt: failAt + backoffMs
+          });
+          this._saveSyncMeta({ lastLocalBackupAt: failAt, pendingRemoteSync: true, lastSyncMode: modeTag, lastSyncStatus: statusTag });
+          this.onStatus({ mode: modeTag, lastSyncStatus: statusTag, charKey, code: fixedCode, httpStatus: pRes.status, reason: `HTTP ${pRes.status}`, updatedAt: failAt });
+          return { ok: false, localSaved: true, mode: modeTag, lastSyncStatus: statusTag, httpStatus: pRes.status, charKey, code: fixedCode, profile: merged };
         }
-        this.lastSyncAt = Date.now();
-        this.lastSyncMode = 'rtdb';
+        const doneAt = Date.now();
+        this._updateCharMeta(charKey, {
+          pendingSync: false,
+          lastLocalBackupAt: doneAt,
+          lastRemoteBackupAt: doneAt,
+          lastSyncStatus: 'SYNCED',
+          failCount: 0,
+          nextRetryAt: 0
+        });
+        this._saveSyncMeta({
+          lastLocalBackupAt: doneAt,
+          lastRemoteBackupAt: doneAt,
+          pendingRemoteSync: this.hasPendingSync(),
+          lastSyncMode: 'rtdb',
+          lastSyncStatus: 'SYNCED'
+        });
         this.onMerged(this.getLocalSnapshot());
-        return { ok: true, mode: 'rtdb', httpStatus: pRes.status, charKey, profile: merged };
+        this.onStatus({ mode: 'rtdb', lastSyncStatus: 'SYNCED', charKey, code: fixedCode, httpStatus: pRes.status, updatedAt: doneAt });
+        return { ok: true, localSaved: true, mode: 'rtdb', lastSyncStatus: 'SYNCED', httpStatus: pRes.status, charKey, code: fixedCode, profile: merged };
       } catch (err) {
-        return { ok: false, mode: 'local_upload_failed', httpStatus: 0, charKey, profile: merged, error: String(err) };
+        const failAt = Date.now();
+        const prevFails = (this.charSyncMeta[charKey] && this.charSyncMeta[charKey].failCount) || 0;
+        const failCount = prevFails + 1;
+        const backoffMs = Math.min(300000, 10000 * Math.pow(2, failCount - 1));
+        this._updateCharMeta(charKey, {
+          pendingSync: true,
+          pendingUpdatedAt: failAt,
+          lastLocalBackupAt: failAt,
+          lastSyncStatus: 'OFFLINE_QUEUED',
+          failCount,
+          nextRetryAt: failAt + backoffMs
+        });
+        this._saveSyncMeta({ lastLocalBackupAt: failAt, pendingRemoteSync: true, lastSyncMode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED' });
+        this.onStatus({ mode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED', charKey, code: fixedCode, httpStatus: 0, reason: '네트워크/타임아웃', updatedAt: failAt });
+        return { ok: false, localSaved: true, mode: 'local_offline', lastSyncStatus: 'OFFLINE_QUEUED', httpStatus: 0, charKey, code: fixedCode, profile: merged, error: String(err) };
       }
+    }
+
+    async autoBackupOnRoundEnd(charKey, opts = {}) {
+      const target = CHAR_KEYS.includes(charKey) ? charKey : (this.boundCharKey || 'porong');
+      const debounceMs = Number.isFinite(Number(opts.debounceMs)) ? Number(opts.debounceMs) : 1500;
+      const now = Date.now();
+      if (this._autoBackupInFlight) {
+        return { ok: true, debounced: true, localSaved: true, charKey: target, code: CHAR_SYNC_CODES[target] };
+      }
+      if (debounceMs > 0 && now - this._lastAutoBackupAt < debounceMs) {
+        return { ok: true, debounced: true, localSaved: true, charKey: target, code: CHAR_SYNC_CODES[target] };
+      }
+      this._lastAutoBackupAt = now;
+      const localRes = this.saveLocalBackup(target, opts);
+      const task = (async () => {
+        try {
+          const remoteRes = await this.syncCharacter(target);
+          return {
+            ok: true,
+            debounced: false,
+            localSaved: true,
+            remoteSynced: !!remoteRes.ok,
+            mode: remoteRes.ok ? 'rtdb' : 'local_only',
+            lastSyncStatus: remoteRes.lastSyncStatus || (remoteRes.ok ? 'SYNCED' : 'OFFLINE_QUEUED'),
+            httpStatus: remoteRes.httpStatus || 0,
+            charKey: target,
+            code: CHAR_SYNC_CODES[target],
+            savedAt: localRes ? localRes.savedAt : now
+          };
+        } catch (_) {
+          return {
+            ok: true,
+            debounced: false,
+            localSaved: true,
+            remoteSynced: false,
+            mode: 'local_only',
+            lastSyncStatus: 'OFFLINE_QUEUED',
+            httpStatus: 0,
+            charKey: target,
+            code: CHAR_SYNC_CODES[target],
+            savedAt: localRes ? localRes.savedAt : now
+          };
+        } finally {
+          this._autoBackupInFlight = null;
+        }
+      })();
+      this._autoBackupInFlight = task;
+      return task;
+    }
+
+    async flushPendingSync(opts = {}) {
+      const trigger = String(opts.trigger || 'auto');
+      const force = !!opts.force || trigger === 'manual';
+      const cooldownMs = Number.isFinite(Number(opts.cooldownMs)) ? Number(opts.cooldownMs) : 2000;
+      const maxAutoRetries = 3;
+      const now = Date.now();
+      if (this._flushInFlight) {
+        return { ok: true, skipped: true, reason: 'in_flight', flushed: [], remaining: this._pendingCharKeys() };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, skipped: true, reason: 'offline', flushed: [], remaining: this._pendingCharKeys() };
+      }
+      if (!force && trigger !== 'online' && cooldownMs > 0 && now - this._lastFlushAt < cooldownMs) {
+        return { ok: true, skipped: true, reason: 'cooldown', flushed: [], remaining: this._pendingCharKeys() };
+      }
+      const pendingKeys = this._pendingCharKeys();
+      if (!pendingKeys.length) {
+        return { ok: true, skipped: true, reason: 'no_pending', flushed: [], remaining: [] };
+      }
+      this._lastFlushAt = now;
+      const task = (async () => {
+        const flushed = [];
+        const skippedAuth = [];
+        try {
+          for (const k of pendingKeys) {
+            const meta = this.charSyncMeta[k] || {};
+            if (!force) {
+              // On auth block (401/403), stop auto-retrying after cap to avoid infinite loops
+              if (meta.lastSyncStatus === 'REMOTE_AUTH_BLOCKED' && meta.failCount >= maxAutoRetries) {
+                skippedAuth.push(k);
+                continue;
+              }
+              // On reconnect ('online'), immediately flush OFFLINE_QUEUED; otherwise honor backoff
+              if (trigger !== 'online' && meta.nextRetryAt && now < meta.nextRetryAt) {
+                continue;
+              }
+            }
+            const res = await this.syncCharacter(k);
+            if (res.ok) flushed.push(k);
+          }
+          const remaining = this._pendingCharKeys();
+          return { ok: remaining.length === 0, skipped: false, trigger, flushed, remaining, skippedAuth };
+        } finally {
+          this._flushInFlight = null;
+        }
+      })();
+      this._flushInFlight = task;
+      return task;
+    }
+
+    _pendingCharKeys() {
+      return CHAR_KEYS.filter(k => !!(this.charSyncMeta && this.charSyncMeta[k] && this.charSyncMeta[k].pendingSync));
+    }
+
+    async retryPendingBackup(activeCharKey, opts = {}) {
+      return this.flushPendingSync({ trigger: opts.trigger || 'boot', force: !!opts.force });
     }
 
     async seedAllFixedCharacters() {
@@ -320,67 +623,44 @@
         results[k] = r;
         if (!r.ok) allOk = false;
       }
-      const cloudRes = await this.pushToCloud();
-      if (allOk || cloudRes.ok) {
-        this.seeded = true;
-        this.storage.setItem(CHAR_SEEDED_KEY, '1');
-      }
-      this.lastSyncAt = Date.now();
-      return { ok: allOk && cloudRes.ok, charCodes, results, cloud: cloudRes, lastSyncAt: this.lastSyncAt };
+      this.seeded = true;
+      this.storage.setItem(CHAR_SEEDED_KEY, '1');
+      return { ok: allOk, charCodes, results, lastSyncAt: this.lastSyncAt };
     }
 
     async bindByCharCode(rawCode) {
-      const code = normalizeBackupCode(rawCode);
-      if (!/^[A-Z0-9]{6,8}$/.test(code)) return { ok: false, matched: false };
-      let charKey = '';
-      for (const k of CHAR_KEYS) {
-        if (normalizeBackupCode(this.charCodes[k] || '') === code) {
-          charKey = k;
-          break;
-        }
-      }
-      const codeUrl = this._rtdbEndpoint(this._charCodePath(code));
-      if (!charKey && codeUrl && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-        try {
-          const res = await fetch(codeUrl, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && CHAR_KEYS.includes(data.charKey)) {
-              charKey = data.charKey;
-            }
-          }
-        } catch (_) {}
-      }
+      const fixed = normalizeFixedCode(rawCode);
+      const charKey = fixed && CODE_TO_CHAR[fixed] ? CODE_TO_CHAR[fixed] : '';
       if (!charKey) return { ok: false, matched: false };
       this.boundCharKey = charKey;
-      this.boundCode = code;
+      this.boundCode = fixed;
+      this.syncCode = fixed;
       this.storage.setItem(BOUND_CHAR_KEY, charKey);
-      this.storage.setItem(BOUND_CHAR_CODE_KEY, code);
-      this._saveCharCodes({ ...this.charCodes, [charKey]: code });
+      this.storage.setItem(BOUND_CHAR_CODE_KEY, fixed);
+      this.storage.setItem(SYNC_CODE_KEY, fixed);
+      this._saveCharCodes();
       const syncRes = await this.syncCharacter(charKey);
-      return { ok: true, matched: true, boundCharKey: charKey, boundCode: code, syncRes };
+      return { ok: true, matched: true, boundCharKey: charKey, boundCode: fixed, syncRes };
     }
 
     async syncBoundOrActive(activeCharKey) {
-      const target = this.boundCharKey || (CHAR_KEYS.includes(activeCharKey) ? activeCharKey : '');
-      if (target) {
-        await this.syncCharacter(target);
-      }
-      return this.pushToCloud();
+      const target = CHAR_KEYS.includes(activeCharKey) ? activeCharKey : (this.boundCharKey || 'porong');
+      return this.syncCharacter(target);
     }
 
     flushOnExit(activeCharKey) {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
       const targets = this.boundCharKey
         ? [this.boundCharKey]
         : (CHAR_KEYS.includes(activeCharKey) ? [activeCharKey] : CHAR_KEYS);
+      for (const k of targets) {
+        this.saveLocalBackup(k);
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
       let dispatched = false;
       for (const k of targets) {
         const url = this._rtdbEndpoint(this._charDataPath(k));
         if (!url) continue;
         const prof = normalizeProfile(safeParse(this.storage.getItem('star_profile_' + k), {}));
-        prof.updatedAt = Math.max(prof.updatedAt, Date.now());
-        this.storage.setItem('star_profile_' + k, JSON.stringify(prof));
         try {
           fetch(url, {
             method: 'PUT',
@@ -391,31 +671,27 @@
           dispatched = true;
         } catch (_) {}
       }
-      const snapUrl = this._rtdbEndpoint(this._syncPath(this.syncCode));
-      if (snapUrl) {
-        const snap = this.getLocalSnapshot();
-        this.storage.setItem(SYNC_BACKUP_PREFIX + this.syncCode, JSON.stringify(snap));
-        try {
-          fetch(snapUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(snap),
-            keepalive: true
-          }).catch(() => {});
-          dispatched = true;
-        } catch (_) {}
-      }
-      if (dispatched) this.lastSyncAt = Date.now();
       return dispatched;
     }
 
     getSyncMeta() {
+      const charSyncMeta = {};
+      for (const k of CHAR_KEYS) {
+        charSyncMeta[k] = { ...(this.charSyncMeta && this.charSyncMeta[k] ? this.charSyncMeta[k] : { code: CHAR_SYNC_CODES[k], pendingSync: false }) };
+      }
       return {
         seeded: !!this.seeded,
-        charCodes: { ...this.charCodes },
+        charCodes: { ...CHAR_SYNC_CODES },
         boundCharKey: this.boundCharKey || '',
         boundCode: this.boundCode || '',
-        lastSyncAt: this.lastSyncAt || 0
+        pendingSync: this.hasPendingSync(),
+        pendingRemoteSync: this.hasPendingSync(),
+        lastLocalBackupAt: this.lastLocalBackupAt || 0,
+        lastRemoteBackupAt: this.lastRemoteBackupAt || 0,
+        lastSyncMode: this.lastSyncMode || 'local',
+        lastSyncStatus: this.lastSyncStatus || 'IDLE',
+        lastSyncAt: this.lastSyncAt || 0,
+        charSyncMeta
       };
     }
 
@@ -959,5 +1235,16 @@
 
   window.StarlightSyncManager = StarlightSyncManager;
   window.StarlightDuelManager = StarlightDuelManager;
-  window.StarlightSyncMerge = { mergeProfile, mergeSnapshots, getKstDateKey, DAILY_DUEL_TICKETS };
+  window.StarlightSyncMerge = {
+    mergeSaveData,
+    mergeProfile,
+    mergeSnapshots,
+    getKstDateKey,
+    DAILY_DUEL_TICKETS,
+    CHAR_SYNC_CODES,
+    CODE_TO_CHAR,
+    CHAR_LABELS,
+    normalizeFixedCode,
+    resolveCharByCode
+  };
 })();

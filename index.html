@@ -22,6 +22,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#15102e;col
 #game[data-world="1"]{background:linear-gradient(#c88ce7,#ffe0ed 62%,#f7b7d2)}
 #game[data-world="2"]{background:linear-gradient(#438cd9,#b8edff 65%,#f6fbff)}
 #game[data-world="3"]{background:radial-gradient(ellipse at 75% 25%,#6557a1,#17274e 55%,#10132e)}
+#game[data-night="1"]{background:radial-gradient(circle at 78% 15%,#fff8d6 0%,#d7e7ff55 6%,#2b4a8a33 18%,transparent 34%),linear-gradient(180deg,#09122e 0%,#142654 45%,#20366c 76%,#11193a 100%)!important}
 #game[data-boss="1"]{background:radial-gradient(ellipse at 50% 18%,#ff7a59 0%,#7a1f5c 34%,#1c0c36 72%,#0b061a 100%)!important}
 #duelHud{position:absolute;z-index:7;top:calc(var(--hud-h,64px) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;background:#161d42e8;border:2px solid #ffdf8c;color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 18px #0a061e88;pointer-events:none;white-space:nowrap}
 .syncCodeBox{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:14px;background:#10183acc;border:2px solid #ffe485;color:#ffeeb0;font-size:20px;font-weight:1000;letter-spacing:.14em;margin:6px 0}
@@ -445,6 +446,14 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
           <button class="camToggleBtn on" id="camToggleDynamicFov" type="button" aria-pressed="true">다이나믹 FOV ON</button>
         </div>
       </div>
+      <div class="camFxBox" id="atmoFxBox" aria-label="분위기 효과 설정">
+        <div class="camFxTitle">🌙 분위기 효과 (개별 ON/OFF)</div>
+        <div class="camFxRow">
+          <button class="camToggleBtn on" id="atmoToggleNight" type="button" aria-pressed="true">나이트 HDRI ON</button>
+          <button class="camToggleBtn on" id="atmoToggleBloom" type="button" aria-pressed="true">이미시브 블룸 ON</button>
+          <button class="camToggleBtn on" id="atmoToggleVolumetric" type="button" aria-pressed="true">볼류메트릭 ON</button>
+        </div>
+      </div>
       <div class="pauseSecondary">
         <button class="btn alt" id="towerMapPause">탑 지도</button>
         <button class="btn alt" id="restart">이번 도전 다시하기</button>
@@ -685,7 +694,7 @@ if(!gl){
 }
 
 const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying vec3 N;varying vec3 W;void main(){vec4 w=model*vec4(p,1.);W=w.xyz;N=mat3(model)*n;gl_Position=mvp*vec4(p,1.);}`;
-const fs=`precision mediump float;uniform vec3 color;uniform vec3 lightDir;varying vec3 N;varying vec3 W;void main(){float l=max(dot(normalize(N),normalize(lightDir)),0.);float shade=.63+.37*l;float fog=smoothstep(20.,58.,length(W-vec3(0.,3.,9.)));vec3 c=color*shade;c=mix(c,vec3(.66,.78,.94),fog*.30);gl_FragColor=vec4(c,1.);}`;
+const fs=`precision mediump float;uniform vec3 color;uniform vec3 lightDir;uniform float uNight;uniform float uBloom;uniform float uVolumetric;varying vec3 N;varying vec3 W;void main(){vec3 nN=normalize(N);float l=max(dot(nN,normalize(lightDir)),0.);float shade=.63+.37*l;vec3 c=color*shade;if(uNight>.5){vec3 hemi=mix(vec3(.24,.31,.52),vec3(.68,.80,1.0),clamp(nN.y*.5+.5,0.,1.));c=mix(c,c*hemi*1.12,.38);}if(uBloom>.5){float mx=max(color.r,max(color.g,color.b));float mn=min(color.r,min(color.g,color.b));float sat=mx-mn;float em=smoothstep(.82,.98,mx)*smoothstep(.24,.45,sat);c+=color*(em*.22);}float fog=smoothstep(20.,58.,length(W-vec3(0.,3.,9.)));vec3 fogCol=uNight>.5?vec3(.13,.21,.40):vec3(.66,.78,.94);float fogAmt=uVolumetric>.5?.44:.30;c=mix(c,fogCol,fog*fogAmt);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
 const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));
@@ -693,7 +702,7 @@ gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));
 gl.linkProgram(prog);
 gl.useProgram(prog);
 
-const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),mvp:gl.getUniformLocation(prog,'mvp'),model:gl.getUniformLocation(prog,'model'),color:gl.getUniformLocation(prog,'color'),light:gl.getUniformLocation(prog,'lightDir')};
+const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),mvp:gl.getUniformLocation(prog,'mvp'),model:gl.getUniformLocation(prog,'model'),color:gl.getUniformLocation(prog,'color'),light:gl.getUniformLocation(prog,'lightDir'),uNight:gl.getUniformLocation(prog,'uNight'),uBloom:gl.getUniformLocation(prog,'uBloom'),uVolumetric:gl.getUniformLocation(prog,'uVolumetric')};
 gl.enable(gl.DEPTH_TEST);
 gl.disable(gl.CULL_FACE);
 gl.uniform3f(loc.light,-.4,.9,.35);
@@ -1079,6 +1088,48 @@ function setCamFx(patch){
   }
   return {...camFx};
 }
+const ATMO_FX_KEY='star_atmo_fx_v1';
+const DEFAULT_ATMO_FX={nightHdri:true,emissiveBloom:true,volumetricLight:true};
+function loadAtmoFx(){
+  try{
+    const d=JSON.parse(originalGet(ATMO_FX_KEY)||'{}');
+    return {
+      nightHdri:typeof d.nightHdri==='boolean'?d.nightHdri:DEFAULT_ATMO_FX.nightHdri,
+      emissiveBloom:typeof d.emissiveBloom==='boolean'?d.emissiveBloom:DEFAULT_ATMO_FX.emissiveBloom,
+      volumetricLight:typeof d.volumetricLight==='boolean'?d.volumetricLight:DEFAULT_ATMO_FX.volumetricLight
+    };
+  }catch(e){return {...DEFAULT_ATMO_FX};}
+}
+function saveAtmoFx(){
+  originalSet(ATMO_FX_KEY,JSON.stringify(atmoFx));
+}
+let atmoFx=loadAtmoFx();
+function syncAtmoFxButtons(){
+  const defs=[
+    ['atmoToggleNight','nightHdri','나이트 HDRI'],
+    ['atmoToggleBloom','emissiveBloom','이미시브 블룸'],
+    ['atmoToggleVolumetric','volumetricLight','볼류메트릭']
+  ];
+  for(const [id,key,label] of defs){
+    const btn=$(id);
+    if(!btn)continue;
+    const on=!!atmoFx[key];
+    btn.classList.toggle('on',on);
+    btn.setAttribute('aria-pressed',String(on));
+    btn.textContent=`${label} ${on?'ON':'OFF'}`;
+  }
+}
+function setAtmoFx(patch){
+  if(patch&&typeof patch==='object'){
+    if(typeof patch.nightHdri==='boolean')atmoFx.nightHdri=patch.nightHdri;
+    if(typeof patch.emissiveBloom==='boolean')atmoFx.emissiveBloom=patch.emissiveBloom;
+    if(typeof patch.volumetricLight==='boolean')atmoFx.volumetricLight=patch.volumetricLight;
+    saveAtmoFx();
+    syncAtmoFxButtons();
+    if(state==='paused'||state==='intro'){world(idleAnimClock||elapsed||0);renderSpeedLines();}
+  }
+  return {...atmoFx};
+}
 let slowUntil=0,spinUntil=0,invulnerableUntil=0,bubbleTimer=0,coinStack=0,coinStackSpeed=0,roundCollisions=0;
 let obstacleItemPool=[];
 let ttsOn=storage.getItem('star_tts')==='1';
@@ -1264,9 +1315,9 @@ const sceneryData = window.STARLIGHT_SCENERY || {};
 
 const sceneryProgram=gl.createProgram();
 gl.attachShader(sceneryProgram,shader(gl.VERTEX_SHADER,`attribute vec3 p,n,c;uniform mat4 mvp,model;varying vec3 C,N,W;void main(){C=c;N=mat3(model)*n;W=(model*vec4(p,1.)).xyz;gl_Position=mvp*vec4(p,1.);}`));
-gl.attachShader(sceneryProgram,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 C,N,W;uniform vec3 candyTint;void main(){float d=max(dot(normalize(N),normalize(vec3(-.5,.9,.4))),0.);vec3 col=pow(clamp(C,0.,1.),vec3(.72))*(.65+.35*d);if(candyTint.x>=0.)col*=mix(candyTint,vec3(1.,.92,.79),.22+.18*sin(W.y*3.));float f=smoothstep(26.,66.,length(W-vec3(0.,3.,9.)));gl_FragColor=vec4(mix(col,vec3(.72,.83,.94),f*.40),1.);}`));
+gl.attachShader(sceneryProgram,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 C,N,W;uniform vec3 candyTint;uniform float uNight;uniform float uVolumetric;void main(){vec3 nN=normalize(N);float d=max(dot(nN,normalize(vec3(-.5,.9,.4))),0.);vec3 col=pow(clamp(C,0.,1.),vec3(.72))*(.65+.35*d);if(candyTint.x>=0.)col*=mix(candyTint,vec3(1.,.92,.79),.22+.18*sin(W.y*3.));if(uNight>.5){vec3 hemi=mix(vec3(.24,.32,.54),vec3(.66,.78,1.0),clamp(nN.y*.5+.5,0.,1.));col=mix(col,col*hemi*1.10,.36);}float f=smoothstep(26.,66.,length(W-vec3(0.,3.,9.)));vec3 fogCol=uNight>.5?vec3(.13,.21,.40):vec3(.72,.83,.94);float fogAmt=uVolumetric>.5?.52:.40;gl_FragColor=vec4(mix(col,fogCol,f*fogAmt),1.);}`));
 gl.linkProgram(sceneryProgram);
-const sa=['p','n','c'].map(x=>gl.getAttribLocation(sceneryProgram,x)),su=['mvp','model','candyTint'].map(x=>gl.getUniformLocation(sceneryProgram,x));
+const sa=['p','n','c'].map(x=>gl.getAttribLocation(sceneryProgram,x)),su=['mvp','model','candyTint','uNight','uVolumetric'].map(x=>gl.getUniformLocation(sceneryProgram,x));
 const scenery={};
 for(const [k,b] of Object.entries(sceneryData)){
   const a=decode(b,Float32Array),v=gl.createBuffer();
@@ -1280,6 +1331,8 @@ function asset(k,x,y,z,s,angle=0){
   gl.useProgram(sceneryProgram);
   const ct=({'cake-birthday':[1,.54,.72],cupcake:[.85,.59,1],'donut-sprinkles':[1,.65,.35],'ice-cream':[1,.52,.68],'candy-bar':[.72,.42,.25],muffin:[.83,.62,.37]})[k]||[-1,0,0];
   gl.uniform3fv(su[2],ct);
+  gl.uniform1f(su[3],atmoFx&&atmoFx.nightHdri?1.0:0.0);
+  gl.uniform1f(su[4],atmoFx&&atmoFx.volumetricLight?1.0:0.0);
   gl.uniformMatrix4fv(su[0],false,matMvp);
   gl.uniformMatrix4fv(su[1],false,matModel);
   gl.bindBuffer(gl.ARRAY_BUFFER,a.v);
@@ -1292,6 +1345,88 @@ function asset(k,x,y,z,s,angle=0){
 function renderSpeedLines(){
   let w=fxCanvas.width,h=fxCanvas.height;
   fxCtx.clearRect(0,0,w,h);
+  const nowSec=performance.now()*0.001;
+  const isBossFx=!!(course&&course.bossStage);
+  // 1) Night HDRI procedural moon halo & twinkling starfield (100% offline)
+  if(atmoFx&&atmoFx.nightHdri&&!isBossFx){
+    fxCtx.save();
+    const mx=w*0.78,my=h*0.15,mr=Math.min(w,h)*0.075;
+    const moonGrad=fxCtx.createRadialGradient(mx,my,mr*0.15,mx,my,mr*2.6);
+    moonGrad.addColorStop(0,'rgba(255,249,218,0.46)');
+    moonGrad.addColorStop(0.38,'rgba(182,212,255,0.20)');
+    moonGrad.addColorStop(1,'rgba(120,165,255,0)');
+    fxCtx.fillStyle=moonGrad;
+    fxCtx.beginPath();fxCtx.arc(mx,my,mr*2.6,0,Math.PI*2);fxCtx.fill();
+    for(let i=0;i<24;i++){
+      const sx=((i*173.3+37)%1000)/1000*w;
+      const sy=((i*91.7+19)%1000)/1000*(h*0.42);
+      const tw=0.25+0.55*(0.5+0.5*Math.sin(nowSec*2.2+i*1.9));
+      const sr=(i%3===0?2.1:1.3)*Math.max(1,w/900);
+      fxCtx.fillStyle=`rgba(232,244,255,${tw.toFixed(3)})`;
+      fxCtx.fillRect(sx,sy,sr,sr);
+    }
+    fxCtx.restore();
+  }
+  // 2) Emissive bloom: selective streetlights / starlight beacons / taillight glow (capped alpha <= 0.24, zero white-out)
+  if(atmoFx&&atmoFx.emissiveBloom){
+    fxCtx.save();
+    fxCtx.globalCompositeOperation='lighter';
+    const pulse=0.85+0.15*Math.sin(nowSec*3.4);
+    if(state!=='intro'){
+      const horizonY=h*0.44;
+      for(let i=0;i<3;i++){
+        const d=(i+1)/3.4;
+        const py=horizonY+(h*0.30)*d;
+        const spread=w*(0.16+0.28*d);
+        const rad=Math.min(w,h)*(0.022+0.024*d);
+        for(const side of [-1,1]){
+          const lx=w*0.5+side*spread;
+          const g=fxCtx.createRadialGradient(lx,py,rad*0.1,lx,py,rad);
+          g.addColorStop(0,`rgba(255,226,138,${(0.20*pulse).toFixed(3)})`);
+          g.addColorStop(0.5,`rgba(255,176,92,${(0.09*pulse).toFixed(3)})`);
+          g.addColorStop(1,'rgba(255,160,80,0)');
+          fxCtx.fillStyle=g;
+          fxCtx.beginPath();fxCtx.arc(lx,py,rad,0,Math.PI*2);fxCtx.fill();
+        }
+      }
+      // Subtle vehicle taillight / star-trail bloom behind player
+      const tx=w*0.5+(playerX/3.6)*(w*0.18),ty=h*0.79,tr=Math.min(w,h)*(0.045+camBoost*0.025);
+      const tg=fxCtx.createRadialGradient(tx,ty,tr*0.1,tx,ty,tr);
+      tg.addColorStop(0,`rgba(255,112,158,${(0.18+camBoost*0.06).toFixed(3)})`);
+      tg.addColorStop(0.55,`rgba(255,196,120,${(0.07+camBoost*0.04).toFixed(3)})`);
+      tg.addColorStop(1,'rgba(255,112,158,0)');
+      fxCtx.fillStyle=tg;
+      fxCtx.beginPath();fxCtx.arc(tx,ty,tr,0,Math.PI*2);fxCtx.fill();
+    }
+    fxCtx.restore();
+  }
+  // 3) Volumetric light: lightweight diagonal light shafts + subtle night haze (mobile-friendly, alpha <= 0.10)
+  if(atmoFx&&atmoFx.volumetricLight&&!isBossFx){
+    fxCtx.save();
+    fxCtx.globalCompositeOperation='screen';
+    const sway=Math.sin(nowSec*0.45)*w*0.015-(playerX/3.6)*w*0.025;
+    const isNight=!!atmoFx.nightHdri;
+    const cTop=isNight?'rgba(178,214,255,0.10)':'rgba(255,244,205,0.09)';
+    const cMid=isNight?'rgba(148,188,245,0.045)':'rgba(255,236,185,0.04)';
+    const shafts=[{x:0.22,bw:0.11},{x:0.56,bw:0.13},{x:0.80,bw:0.10}];
+    for(let i=0;i<shafts.length;i++){
+      const sx=w*shafts[i].x+sway*(0.7+i*0.2);
+      const bw=w*shafts[i].bw;
+      const g=fxCtx.createLinearGradient(sx,0,sx-w*0.16,h*0.72);
+      g.addColorStop(0,cTop);
+      g.addColorStop(0.55,cMid);
+      g.addColorStop(1,'rgba(140,180,240,0)');
+      fxCtx.fillStyle=g;
+      fxCtx.beginPath();
+      fxCtx.moveTo(sx-bw*0.35,0);
+      fxCtx.lineTo(sx+bw*0.35,0);
+      fxCtx.lineTo(sx-w*0.12+bw*0.95,h*0.72);
+      fxCtx.lineTo(sx-w*0.12-bw*0.65,h*0.72);
+      fxCtx.closePath();
+      fxCtx.fill();
+    }
+    fxCtx.restore();
+  }
   if(camBoost<=0.02)return;
   let cx=w*0.5,cy=h*0.44,alpha=camBoost*0.55;
   fxCtx.save();
@@ -1376,9 +1511,13 @@ function world(t){
   const isBossScene=!!(course&&course.bossStage);
   canvas.parentNode.dataset.world=snWorld;
   canvas.parentNode.dataset.boss=isBossScene?'1':'0';
+  canvas.parentNode.dataset.night=(!isBossScene&&atmoFx&&atmoFx.nightHdri)?'1':'0';
   gl.clearColor(0,0,0,0);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(prog);
+  gl.uniform1f(loc.uNight,(!isBossScene&&atmoFx&&atmoFx.nightHdri)?1.0:0.0);
+  gl.uniform1f(loc.uBloom,(atmoFx&&atmoFx.emissiveBloom)?1.0:0.0);
+  gl.uniform1f(loc.uVolumetric,(atmoFx&&atmoFx.volumetricLight)?1.0:0.0);
   if(isBossScene){
     gl.uniform3f(loc.light,Math.sin(t*.8)*.35,.78,-.55);
   }else{
@@ -3493,8 +3632,9 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState}}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},nightDataset:canvas.parentNode.dataset.night||'0'}),
   setCamFx:(patch)=>setCamFx(patch),
+  setAtmoFx:(patch)=>setAtmoFx(patch),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;if(v.boost!=null)boost=v.boost;if(v.playerX!=null)playerX=v.playerX;if(v.joySteer!=null)joySteer=v.joySteer;if(v.jumpT!=null)jumpT=v.jumpT;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()
@@ -3525,6 +3665,10 @@ syncCamFxButtons();
 if($('camToggleSmooth'))$('camToggleSmooth').onclick=()=>{setCamFx({smoothFollow:!camFx.smoothFollow});toast(`🎥 스무스 팔로우 ${camFx.smoothFollow?'ON':'OFF'}`);};
 if($('camToggleLookAhead'))$('camToggleLookAhead').onclick=()=>{setCamFx({lookAhead:!camFx.lookAhead});toast(`🎥 룩어헤드 ${camFx.lookAhead?'ON':'OFF'}`);};
 if($('camToggleDynamicFov'))$('camToggleDynamicFov').onclick=()=>{setCamFx({dynamicFov:!camFx.dynamicFov});toast(`🎥 다이나믹 FOV ${camFx.dynamicFov?'ON':'OFF'}`);};
+syncAtmoFxButtons();
+if($('atmoToggleNight'))$('atmoToggleNight').onclick=()=>{setAtmoFx({nightHdri:!atmoFx.nightHdri});toast(`🌙 나이트 HDRI ${atmoFx.nightHdri?'ON':'OFF'}`);};
+if($('atmoToggleBloom'))$('atmoToggleBloom').onclick=()=>{setAtmoFx({emissiveBloom:!atmoFx.emissiveBloom});toast(`✨ 이미시브 블룸 ${atmoFx.emissiveBloom?'ON':'OFF'}`);};
+if($('atmoToggleVolumetric'))$('atmoToggleVolumetric').onclick=()=>{setAtmoFx({volumetricLight:!atmoFx.volumetricLight});toast(`🌫 볼류메트릭 라이트 ${atmoFx.volumetricLight?'ON':'OFF'}`);};
 
 function runNewGame(){
   const c=CHAR_META[activeChar]||CHAR_META[0];

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'master30_05_cam';
+const CACHE_NAME = CACHE_PREFIX + 'master30_06_atmo';
 const PRECACHE_URLS = [
   './',
   './index.html',

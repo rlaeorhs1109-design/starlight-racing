@@ -156,21 +156,46 @@ canvas{width:100%;height:100%;display:block}
 .camFxRow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
 .camToggleBtn{cursor:pointer;border:1px solid #ffffff38;border-radius:999px;padding:5px 10px;background:#ffffff14;color:#dce8ff;font-size:11px;font-weight:900;transition:all .14s}
 .camToggleBtn.on{background:linear-gradient(180deg,#b7fff0,#60c9ce);color:#18354a;border-color:#d8fff7;box-shadow:0 2px 8px #60c9ce44}
-#shop.sideShop{justify-content:flex-end;align-items:center;background:linear-gradient(90deg,transparent 0%,#100a2a14 48%,#100a2a99 100%);padding:14px}
-#shop.sideShop .card{width:min(440px,48vw);max-height:90vh;margin-right:max(8px,env(safe-area-inset-right));background:linear-gradient(155deg,#253868f0,#472d78f0);backdrop-filter:blur(10px);padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-#shop.sideShop .card h1{font-size:clamp(18px,2.2vw,24px);margin:0;text-align:left}
-.shopHeaderRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.shopSummaryBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#ffffff1c;border:1px solid #ffe8a255;border-radius:14px;padding:8px 11px;font-size:12px;font-weight:900;color:#ffe8a2}
-.shopMiniBtn{cursor:pointer;border:1px solid #ffffff3d;border-radius:10px;padding:4px 9px;background:#ffffff18;color:#fff;font-size:11px;font-weight:800;transition:all .12s}
+#shop.sideShop{align-items:center;justify-content:center;background:transparent;padding:calc(var(--hud-h,52px) + 6px) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.shopShell{display:flex;flex-direction:row;align-items:stretch;width:min(1180px,100%);height:min(92dvh,calc(100dvh - var(--hud-h,52px) - 16px));max-height:92dvh;min-height:0;gap:12px;pointer-events:none}
+.shopPreviewStage{position:relative;flex:1 1 52%;min-width:0;min-height:0;border-radius:26px;border:2px solid #ffe8ae55;background:radial-gradient(ellipse at 50% 62%,#ffffff0d 0%,#100a2a12 68%,#100a2a55 100%);pointer-events:auto;touch-action:none;cursor:grab;display:flex;flex-direction:column;justify-content:space-between;padding:10px;overflow:hidden}
+.shopPreviewStage:active{cursor:grabbing}
+.shopStageTop{display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+.shopStageHint{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#121b3cd8;border:1px solid #ffe8a277;color:#ffeeb8;font-size:11px;font-weight:900;backdrop-filter:blur(6px)}
+.shopCompareBanner{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:#ffdf8ce6;color:#42233c;font-size:11px;font-weight:1000}
+.shopCompareBanner.hidden{display:none!important}
+.shopStageControls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.shopStageBtn{cursor:pointer;border:1px solid #ffe8a288;border-radius:999px;padding:8px 14px;min-height:40px;background:#141f46dd;color:#fff;font-size:12px;font-weight:900;backdrop-filter:blur(6px);transition:all .14s;display:inline-flex;align-items:center;gap:5px}
+.shopStageBtn.active{background:linear-gradient(180deg,#ffea92,#f3a749);color:#3d223b;border-color:#fff6c2;box-shadow:0 3px 10px #0b062266}
+#shop.sideShop .card{flex:0 0 min(460px,46%);width:auto;max-height:100%;min-height:0;margin:0;pointer-events:auto;background:linear-gradient(155deg,#253868f2,#472d78f2);backdrop-filter:blur(10px);padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#shop.sideShop .card h1{font-size:clamp(17px,2vw,22px);margin:0;text-align:left}
+#shopItems{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.shopHeaderRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+.shopSummaryBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#ffffff1c;border:1px solid #ffe8a255;border-radius:14px;padding:7px 10px;font-size:12px;font-weight:900;color:#ffe8a2;flex-shrink:0}
+.shopMiniBtn{cursor:pointer;border:1px solid #ffffff3d;border-radius:10px;padding:5px 10px;background:#ffffff18;color:#fff;font-size:11px;font-weight:800;transition:all .12s}
 .shopMiniBtn:hover:not(:disabled){background:#ffffff2e}
 .shopMiniBtn.active{background:#ffe485;color:#3d223b;border-color:#fff5c4}
 .shopMiniBtn:disabled{opacity:.45;cursor:not-allowed}
-.shopPreviewBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#141d3d88;border-radius:12px;padding:6px 8px}
+.shopPreviewBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#141d3d88;border-radius:12px;padding:6px 8px;flex-shrink:0}
 .shopPreviewGroup{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.shopTabs{display:flex;gap:5px;flex-wrap:wrap}
-.shopTabBtn{cursor:pointer;border:1px solid #ffffff30;border-radius:999px;padding:5px 10px;background:#ffffff12;color:#e4eaff;font-size:11px;font-weight:900;transition:all .12s}
+.shopTabs{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+.shopTabBtn{cursor:pointer;border:1px solid #ffffff30;border-radius:999px;padding:6px 11px;background:#ffffff12;color:#e4eaff;font-size:11px;font-weight:900;transition:all .12s}
 .shopTabBtn.active{background:linear-gradient(180deg,#ffea92,#f3a749);color:#42233c;border-color:#fff6c2}
-.shopScroll{overflow:auto;padding-right:2px;max-height:48vh}
+.shopScroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+@media(orientation:portrait){
+  .shopShell{flex-direction:column;gap:8px;width:100%}
+  .shopPreviewStage{flex:0 0 44%;min-height:220px;width:100%;border-radius:22px;padding:8px}
+  #shop.sideShop .card{flex:1 1 56%;width:100%;padding:10px 12px;border-radius:22px;gap:6px}
+}
+@media(pointer:coarse),(max-width:1024px){
+  .shopStageBtn,#shopClose{min-height:48px;padding:8px 14px;font-size:12px}
+  .shopItemCard [data-buy-id]{min-height:48px;padding:10px 12px!important;font-size:12px!important}
+}
+@media(max-width:460px){
+  .shopSummaryBar{padding:5px 8px;font-size:11px;gap:4px}
+  .shopPreviewBar{padding:4px 6px;gap:4px}
+  .shopMiniBtn,.shopTabBtn{padding:5px 8px;font-size:10.5px}
+}
 .charPickRow{display:flex;gap:10px;justify-content:center;margin:10px 0}
 .charPickBtn{flex:1;max-width:220px;cursor:pointer;border-radius:20px;padding:12px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;text-align:center;transition:all .15s}
 .charPickBtn.active{border-color:#ffe485;background:#ffe48524;box-shadow:0 0 18px #ffe48555}
@@ -241,9 +266,6 @@ canvas{width:100%;height:100%;display:block}
   .dockBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .joy,.jump{width:94px;height:94px;font-size:15px}
   #pauseOpen{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 106px)}
-  #shop.sideShop{align-items:flex-end;justify-content:center;background:linear-gradient(180deg,transparent 0%,#100a2a18 35%,#100a2ab8 100%);padding:10px}
-  #shop.sideShop .card{width:min(440px,96vw);max-height:58vh;margin:0}
-  .shopScroll{max-height:28vh}
   .shopGrid{grid-template-columns:1fr 1fr}
 }
 @media(min-width:761px) and (max-width:1024px){
@@ -391,13 +413,13 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
           <button class="coopPairCard" id="pairPorongBlack" data-coop-pair="porong_black" type="button" role="radio" aria-checked="false">
             <div class="coopDuoAvatars"><img data-avatar-char="0" alt="포롱"><img data-avatar-char="2" alt="&quot;갓&quot;"></div>
             <b>👑 포롱 + 🖤 &quot;갓&quot;</b>
-            <small>언니 + 엄마 교대</small>
+            <small>포롱 + &quot;갓&quot; 교대</small>
             <span class="charProfileStat" id="statPair_porong_black">🏰 1층</span>
           </button>
           <button class="coopPairCard" id="pairLumiBlack" data-coop-pair="lumi_black" type="button" role="radio" aria-checked="false">
             <div class="coopDuoAvatars"><img data-avatar-char="1" alt="루미"><img data-avatar-char="2" alt="&quot;갓&quot;"></div>
             <b>🌸 루미 + 🖤 &quot;갓&quot;</b>
-            <small>동생 + 엄마 교대</small>
+            <small>루미 + &quot;갓&quot; 교대</small>
             <span class="charProfileStat" id="statPair_lumi_black">🏰 1층</span>
           </button>
         </div>
@@ -459,15 +481,27 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
   </div>
 
   <div class="modal hidden" id="shop" aria-hidden="true">
-    <div class="card">
-      <div class="shopHeaderRow">
-        <h1>🎀 별빛 꾸미기 상점</h1>
-        <button class="shopMiniBtn" id="shopCloseTop" type="button" aria-label="상점 닫기">✕ 닫기</button>
+    <div class="shopShell" id="shopShell">
+      <div class="shopPreviewStage" id="shopPreviewStage" aria-label="캐릭터 3D 미리보기 (드래그 회전)">
+        <div class="shopStageTop">
+          <span class="shopStageHint">↔ 드래그로 360° 회전</span>
+          <span class="shopCompareBanner hidden" id="shopCompareBanner">👀 착용 전 모습</span>
+        </div>
+        <div class="shopStageControls">
+          <button class="shopStageBtn active" id="shopZoomToggle" type="button">🧍 전신 보기</button>
+          <button class="shopStageBtn" id="shopCompareToggle" type="button">🔀 착용 전 ↔ 후</button>
+        </div>
       </div>
-      <div id="shopItems"></div>
-      <div class="shopFooterRow">
-        <span class="small" id="shopSaveHint">구매·착용 정보는 자동 저장돼요.</span>
-        <button class="btn" id="shopClose" type="button" style="padding:8px 16px;margin:0;font-size:13px">완료</button>
+      <div class="card">
+        <div class="shopHeaderRow">
+          <h1>🎀 별빛 꾸미기 상점</h1>
+          <button class="shopMiniBtn" id="shopCloseTop" type="button" aria-label="상점 닫기">✕ 닫기</button>
+        </div>
+        <div id="shopItems"></div>
+        <div class="shopFooterRow">
+          <span class="small" id="shopSaveHint">구매·착용 정보는 자동 저장돼요.</span>
+          <button class="btn" id="shopClose" type="button" style="padding:8px 16px;margin:0;font-size:13px">완료</button>
+        </div>
       </div>
     </div>
   </div>
@@ -980,16 +1014,22 @@ if(glbSlots){
 }
 
 let lastClip='',clipStart=0,landEnd=0,wasJump=false,endClip='',selectPoseUntil=0;
-let shopPreviewAngle='front'; // 'front' | 'back' | 'spin'
+let shopPreviewAngle='front'; // 'front' | 'back' | 'spin' | 'drag'
+let shopZoomMode='full';      // 'full' | 'upper'
+let shopCompareBefore=false;
+let shopBeforeEquipped=[];
+let shopDragYaw=0,shopDragPid=null,shopDragLastX=0;
+let shopLastCamInfo={camZ:0,targetY:0,stageW:0,stageH:0,aspect:1};
 function currentDisplayChar(){return state==='intro'?activeChar:sister;}
 function isShopOpen(){return $('shop')&&!$('shop').classList.contains('hidden');}
 function currentCharYaw(t,mount){
   const fy=(mount&&mount.facingYaw)||{race:Math.PI,lobby:0,modelYawOffset:0};
-  if(state!=='intro')return fy.race;
+  if(state!=='intro'&&!isShopOpen())return fy.race;
   if(isShopOpen()){
+    if(shopPreviewAngle==='drag')return fy.lobby+shopDragYaw;
     if(shopPreviewAngle==='back')return fy.race+Math.sin(t*0.65)*0.16;
     if(shopPreviewAngle==='spin')return (fy.lobby+t*0.95)%(Math.PI*2);
-    return fy.lobby+Math.sin(t*0.65)*0.16;
+    return fy.lobby+shopDragYaw+Math.sin(t*0.65)*0.12;
   }
   return fy.lobby+Math.sin(t*0.75)*0.22;
 }
@@ -1658,16 +1698,58 @@ function world(t){
 
   let shakeX=camShake>0?Math.sin(t*55)*camShake*0.28:0;
   let shakeY=camShake>0?Math.cos(t*48)*camShake*0.18:0;
-  if(state==='intro'){
+  if(state==='intro'||isShopOpen()){
     let focusX=playerX+courseShift(.5);
     let shopOpen=isShopOpen();
     let isPortrait=canvas.clientHeight>canvas.clientWidth;
     let camCfg=mount.cameraOffset||{lobbyY:2.15,lobbyZ:4.75,lookY:1.08};
-    let camX=focusX+(shopOpen&&!isPortrait?1.25:Math.sin(t*0.55)*0.42);
-    let camY=shopOpen?(isPortrait?camCfg.lobbyY+0.15:camCfg.lobbyY-0.10):(camCfg.lobbyY+Math.sin(t*1.1)*0.07);
-    let camZ=shopOpen?(isPortrait?camCfg.lobbyZ+0.35:camCfg.lobbyZ-0.25):(isPortrait?camCfg.lobbyZ+0.35:camCfg.lobbyZ);
-    let targetY=shopOpen&&isPortrait?(camCfg.lookY-0.55):(isPortrait?camCfg.lookY-0.28:camCfg.lookY);
-    view=look([camX,camY,camZ],[focusX+(shopOpen&&!isPortrait?1.05:0),targetY,0.5]);
+    if(shopOpen){
+      const cw=Math.max(1,canvas.clientWidth||window.innerWidth||1);
+      const ch=Math.max(1,canvas.clientHeight||window.innerHeight||1);
+      const aspect=cw/ch;
+      let fovY=Math.max(Math.PI/3,2*Math.atan(Math.tan(Math.PI/6)*1.65/Math.max(.6,aspect)));
+      if(ch>cw)fovY*=1.08;
+      const fovX=2*Math.atan(Math.tan(fovY*0.5)*aspect);
+      const stageEl=$('shopPreviewStage');
+      const sr=stageEl?stageEl.getBoundingClientRect():null;
+      const stageW=(sr&&sr.width>40)?sr.width:(isPortrait?cw:cw*0.52);
+      const stageH=(sr&&sr.height>40)?sr.height:(isPortrait?ch*0.44:ch*0.90);
+      const usableH=Math.max(120,stageH-66);
+      const stageCx=(sr&&sr.width>40)?(sr.left+sr.width*0.5):(isPortrait?cw*0.5:cw*0.27);
+      const stageCy=(sr&&sr.height>40)?(sr.top+usableH*0.52):(isPortrait?ch*0.20:ch*0.48);
+      const stageHFrac=Math.max(0.24,Math.min(0.92,usableH/ch));
+      const stageWFrac=Math.max(0.28,Math.min(0.95,stageW/cw));
+      // Bounding-box auto framing (feet y=0 to crown/hat top y≈2.70, ~10% top/bottom margin)
+      const extScale=((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
+      const charScale=(mount.characterScale||1)*extScale;
+      const charH=2.55*charScale;
+      const charW=1.40*charScale;
+      const isUpper=shopZoomMode==='upper';
+      const fitH=isUpper?(charH*0.52):charH;
+      const fitW=isUpper?(charW*0.68):charW;
+      const distY=((fitH/(0.80*stageHFrac))*0.5)/Math.tan(fovY*0.5);
+      const distX=((fitW/(0.76*stageWFrac))*0.5)/Math.tan(fovX*0.5);
+      const minDist=isUpper?2.3:(isPortrait?4.35:3.1);
+      const dist=Math.max(minDist,Math.min(11.5,Math.max(distY,distX)));
+      const halfVisH=dist*Math.tan(fovY*0.5);
+      const halfVisW=halfVisH*aspect;
+      const ndcOffX=((stageCx/cw)-0.5)*2;
+      const ndcOffY=(0.5-(stageCy/ch))*2;
+      const charCenterY=(mount.groundY||0)+(isUpper?(charH*0.66):(charH*0.49));
+      const camX=focusX-ndcOffX*halfVisW;
+      const targetY=charCenterY-ndcOffY*halfVisH;
+      // Keep camera safely above the ground plane (y=-0.65) even in portrait top-stage framing
+      const camY=Math.max(isUpper?1.55:1.65,targetY+(isUpper?0.12:0.28));
+      const camZ=0.5+dist;
+      shopLastCamInfo={camZ:+camZ.toFixed(2),camY:+camY.toFixed(2),targetY:+targetY.toFixed(2),stageW:Math.round(stageW),stageH:Math.round(stageH),aspect:+aspect.toFixed(2)};
+      view=look([camX,camY,camZ],[camX,targetY,0.5]);
+    }else{
+      let camX=focusX+Math.sin(t*0.55)*0.42;
+      let camY=camCfg.lobbyY+Math.sin(t*1.1)*0.07;
+      let camZ=isPortrait?camCfg.lobbyZ+0.35:camCfg.lobbyZ;
+      let targetY=isPortrait?camCfg.lookY-0.28:camCfg.lookY;
+      view=look([camX,camY,camZ],[focusX,targetY,0.5]);
+    }
   }else{
     const cx=(camState.initialized?camState.x:playerX*.26)+shakeX;
     const cy=(camState.initialized?camState.y:(5.75+camBoost*0.65))+shakeY;
@@ -1939,12 +2021,12 @@ function hud(){
   $('courseName').textContent=course?course.name:'코스 준비중';
   if(course&&course.bossStage)$('courseName').textContent=(fs.localFloor===30?'30층 관문 · ':'')+'👑 보스 · 1.25배';
   $('turn').textContent=state==='intro'
-    ?`${cMeta.emoji} 대기 · ${cMeta.name}(${cMeta.role})`
+    ?`${cMeta.emoji} 대기 · ${charLabel(cMeta)}`
     :(duelMgr&&duelMgr.active)
     ?`⚔️ 1:1 대결 · ${cMeta.name}`
     :soloMode
-    ?`${cMeta.emoji} 단독 · ${cMeta.name}(${cMeta.role})`
-    :`${cMeta.emoji} 협동 ${coopTurn+1}P · ${cMeta.name}(${cMeta.role})`;
+    ?`${cMeta.emoji} 단독 · ${charLabel(cMeta)}`
+    :`${cMeta.emoji} 협동 ${coopTurn+1}P · ${charLabel(cMeta)}`;
   const duelHudEl=$('duelHud');
   if(duelHudEl){
     if(duelMgr&&duelMgr.active&&state!=='intro'){
@@ -2330,10 +2412,11 @@ const CHAR_META=[
     svg:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4='
   },
   {
-    id:2,key:'black',name:'"갓"',role:'엄마',emoji:'🖤',
+    id:2,key:'black',name:'"갓"',role:'',emoji:'🖤',
     svg:BLACK_PORTRAIT_SVG
   }
 ];
+function charLabel(c){return c?(c.role?`${c.name}(${c.role})`:c.name):'';}
 if($('pickPorongImg'))$('pickPorongImg').src=CHAR_META[0].svg;
 if($('pickLumiImg'))$('pickLumiImg').src=CHAR_META[1].svg;
 if($('pickBlackImg'))$('pickBlackImg').src=CHAR_META[2].svg;
@@ -2402,7 +2485,7 @@ function finishFinalize(){
     const c2=CHAR_META[coopTeam[1]]||CHAR_META[1];
     endClip='Victory';
     fanfare(true);
-    $('messageCard').innerHTML=`<h1>${c1.emoji} ${c1.name}(${c1.role})의 도전 완료!</h1><p>${c1.name} 점수 <b>${score}</b>점<br>현재 공동 점수 <b>${sum}</b>점<br><br>아주 잘했어! 이제 <b>${c2.emoji} ${c2.name}(${c2.role})</b> 차례야.<br><b>첫 번째 주자가 목표를 넘었어도 두 번째 주자는 꼭 달려요.</b></p><button class="btn" id="next">${c2.name}(${c2.role}) 차례 시작 ${c2.emoji}</button>`;
+    $('messageCard').innerHTML=`<h1>${c1.emoji} ${charLabel(c1)}의 도전 완료!</h1><p>${c1.name} 점수 <b>${score}</b>점<br>현재 공동 점수 <b>${sum}</b>점<br><br>아주 잘했어! 이제 <b>${c2.emoji} ${charLabel(c2)}</b> 차례야.<br><b>첫 번째 주자가 목표를 넘었어도 두 번째 주자는 꼭 달려요.</b></p><button class="btn" id="next">${charLabel(c2)} 차례 시작 ${c2.emoji}</button>`;
     $('message').classList.remove('hidden');
     $('messageCard').insertAdjacentHTML('afterbegin',`<div class=hero><article><img src="${c1.svg}"><b>${c1.name} 완료</b></article><article class=active><img src="${c2.svg}"><b>${c2.name} 출발!</b></article></div>`);
     $('next').onclick=()=>{
@@ -2472,7 +2555,7 @@ function finishFinalize(){
     const c1=CHAR_META[coopTeam[0]]||CHAR_META[0];
     const c2=CHAR_META[coopTeam[1]]||CHAR_META[1];
     let scoreSummary=soloMode
-      ?`${soloChar.emoji} ${soloChar.name}(${soloChar.role}) 단독 점수 <b>${score}</b>점<br><span class="result">단독 모드 (독립 프로필 저장)<br>달성 점수 ${sum}점 / 목표 ${goal}점</span>`
+      ?`${soloChar.emoji} ${charLabel(soloChar)} 단독 점수 <b>${score}</b>점<br><span class="result">단독 모드 (독립 프로필 저장)<br>달성 점수 ${sum}점 / 목표 ${goal}점</span>`
       :`${c1.emoji} ${c1.name} <b>${turnScores[0]}</b>점 + ${c2.emoji} ${c2.name} <b>${turnScores[1]}</b>점<br><span class="result">완주 보너스 +40점<br>공동 점수 ${sum}점 / 목표 ${goal}점</span>`;
     let heroHtml=soloMode
       ?`<div class=hero><article class=active><img src="${soloChar.svg}"><b>${soloChar.name} 단독 ${score}점</b></article></div>`
@@ -2844,7 +2927,7 @@ function syncLobbyVisibility(showLobby){
   });
   if($('lobbyStatusPill')){
     const c=CHAR_META[activeChar]||CHAR_META[0];
-    $('lobbyStatusPill').textContent=`${c.emoji} ${c.name}(${c.role}) · ${floor}층 · ${seasonInfo(floor).world} · ✨ ${shards} 조각`;
+    $('lobbyStatusPill').textContent=`${c.emoji} ${charLabel(c)} · ${floor}층 · ${seasonInfo(floor).world} · ✨ ${shards} 조각`;
   }
   syncResponsiveLayout();
 }
@@ -2854,13 +2937,13 @@ function updateModalButtons(){
   const c1=CHAR_META[pair.members[0]],c2=CHAR_META[pair.members[1]];
   const cSolo=CHAR_META[activeChar]||CHAR_META[0];
   if($('start'))$('start').textContent=`🚀 협동 출발! (${c1.name} + ${c2.name} · ${getCoopFloor(pair.id)}층)`;
-  if($('soloStart'))$('soloStart').textContent=`⭐ ${cSolo.name}(${cSolo.role}) 단독 출발! (${getProfile(activeChar).floor}층)`;
+  if($('soloStart'))$('soloStart').textContent=`⭐ ${charLabel(cSolo)} 단독 출발! (${getProfile(activeChar).floor}층)`;
   if($('saveNotice')){
     if(playMode==='coop'){
       $('saveNotice').textContent=`협동 조합: ${c1.emoji} ${c1.name} + ${c2.emoji} ${c2.name} · 협동 진행 ${getCoopFloor(pair.id)}층`+(persistentSave?'':' · 임시 저장 세션');
     }else{
       const p=getProfile(activeChar);
-      $('saveNotice').textContent=`독립 프로필: ${cSolo.emoji} ${cSolo.name}(${cSolo.role}) · ${p.floor}층 · ✨ ${p.shards}조각 · 장식 ${p.equipped.length}개`+(persistentSave?'':' · 임시 저장 세션');
+      $('saveNotice').textContent=`독립 프로필: ${cSolo.emoji} ${charLabel(cSolo)} · ${p.floor}층 · ✨ ${p.shards}조각 · 장식 ${p.equipped.length}개`+(persistentSave?'':' · 임시 저장 세션');
     }
   }
 }
@@ -2914,7 +2997,7 @@ function setSelectedChar(idx,triggerPose=true){
   updateModalButtons();
   const c=CHAR_META[activeChar]||CHAR_META[0];
   if($('lobbyStatusPill')){
-    $('lobbyStatusPill').textContent=`${c.emoji} ${c.name}(${c.role}) · ${floor}층 · ${seasonInfo(floor).world} · ✨ ${shards} 조각`;
+    $('lobbyStatusPill').textContent=`${c.emoji} ${charLabel(c)} · ${floor}층 · ${seasonInfo(floor).world} · ✨ ${shards} 조각`;
   }
   // Dispose previous GLB & request new active GLB immediately with race-condition token
   syncActiveGlbSlot();
@@ -2959,7 +3042,8 @@ $('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal
 function renderEquippedCosmetics(px,t){
   if(!lastRenderUsedGlb)return;
   const dispChar=currentDisplayChar();
-  const activeEq=(state==='intro'||soloMode||duelSession.active)?equipped:getProfile(dispChar).equipped;
+  const baseEq=(state==='intro'||soloMode||duelSession.active)?equipped:getProfile(dispChar).equipped;
+  const activeEq=(isShopOpen()&&shopCompareBefore)?shopBeforeEquipped:baseEq;
   if(!activeEq||!activeEq.length)return;
   const fs=getFloorState(floor,dispChar),mount=fs.mount;
   const yaw=currentCharYaw(t,mount),cy=Math.cos(yaw),sy=Math.sin(yaw);
@@ -3132,9 +3216,11 @@ function renderShop(){
   });
   $('shopItems').querySelectorAll('[data-shop-angle]').forEach(b=>b.onclick=()=>{
     shopPreviewAngle=b.dataset.shopAngle;
+    shopDragYaw=0;
     renderShop();
     world(idleAnimClock||0);
   });
+  syncShopStageControls();
   $('shopItems').querySelectorAll('[data-shop-cat]').forEach(b=>b.onclick=()=>{
     shopFilter=b.dataset.shopCat;
     renderShop();
@@ -3170,6 +3256,53 @@ function renderShop(){
   });
 }
 
+function syncShopStageControls(){
+  const zBtn=$('shopZoomToggle');
+  if(zBtn){
+    const isUpper=shopZoomMode==='upper';
+    zBtn.classList.toggle('active',true);
+    zBtn.textContent=isUpper?'🔍 상반신 보기 (→전신)':'🧍 전신 보기 (→상반신)';
+    zBtn.setAttribute('aria-pressed',String(isUpper));
+  }
+  const cBtn=$('shopCompareToggle');
+  if(cBtn){
+    cBtn.classList.toggle('active',shopCompareBefore);
+    cBtn.textContent=shopCompareBefore?'✨ 착용 후 보기':'🔀 착용 전 ↔ 후';
+    cBtn.setAttribute('aria-pressed',String(shopCompareBefore));
+  }
+  const banner=$('shopCompareBanner');
+  if(banner)banner.classList.toggle('hidden',!shopCompareBefore);
+}
+if($('shopZoomToggle'))$('shopZoomToggle').onclick=()=>{
+  shopZoomMode=shopZoomMode==='full'?'upper':'full';
+  syncShopStageControls();
+  world(idleAnimClock||0);
+};
+if($('shopCompareToggle'))$('shopCompareToggle').onclick=()=>{
+  shopCompareBefore=!shopCompareBefore;
+  syncShopStageControls();
+  world(idleAnimClock||0);
+};
+if($('shopPreviewStage')){
+  const stg=$('shopPreviewStage');
+  stg.addEventListener('pointerdown',e=>{
+    if(e.target&&e.target.closest('button'))return;
+    shopDragPid=e.pointerId;
+    shopDragLastX=e.clientX;
+    shopPreviewAngle='drag';
+    try{stg.setPointerCapture(shopDragPid);}catch(_){}
+  });
+  stg.addEventListener('pointermove',e=>{
+    if(shopDragPid!==e.pointerId)return;
+    const dx=e.clientX-shopDragLastX;
+    shopDragLastX=e.clientX;
+    shopDragYaw=(shopDragYaw+dx*0.012)%(Math.PI*2);
+    world(idleAnimClock||0);
+  });
+  const endDrag=e=>{if(shopDragPid===e.pointerId)shopDragPid=null;};
+  stg.addEventListener('pointerup',endDrag);
+  stg.addEventListener('pointercancel',endDrag);
+}
 function openShopDrawer(){
   if(state==='run'||state==='countdown'){
     clearTimeout(cdTimer);
@@ -3179,12 +3312,18 @@ function openShopDrawer(){
   }else if(state==='intro'){
     syncLobbyVisibility(false);
   }
+  shopBeforeEquipped=[...equipped];
+  shopCompareBefore=false;
+  shopZoomMode='full';
+  shopDragYaw=0;
+  shopPreviewAngle='front';
   const shopEl=$('shop');
   shopEl.classList.add('sideShop');
   shopEl.classList.remove('hidden');
   shopEl.style.display='flex';
   shopEl.setAttribute('aria-hidden','false');
   renderShop();
+  syncShopStageControls();
   world(idleAnimClock||0);
 }
 function closeShopDrawer(){
@@ -3194,6 +3333,9 @@ function closeShopDrawer(){
   shopEl.style.display='none';
   shopEl.setAttribute('aria-hidden','true');
   shopPreviewAngle='front';
+  shopZoomMode='full';
+  shopCompareBefore=false;
+  shopDragYaw=0;
   if(state==='intro'){
     syncLobbyVisibility(true);
     hud();
@@ -3780,11 +3922,12 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0'}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0',shopState:{open:isShopOpen(),zoom:shopZoomMode,compareBefore:shopCompareBefore,dragYaw:+shopDragYaw.toFixed(3),angle:shopPreviewAngle,cam:shopLastCamInfo}}),
   setCamFx:(patch)=>setCamFx(patch),
   setAtmoFx:(patch)=>setAtmoFx(patch),
   setVfxFx:(patch)=>setVfxFx(patch),
   openAdmin:()=>adminOpen(),
+  openShop:()=>openShopDrawer(),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;if(v.boost!=null)boost=v.boost;if(v.playerX!=null)playerX=v.playerX;if(v.joySteer!=null)joySteer=v.joySteer;if(v.jumpT!=null)jumpT=v.jumpT;hud();},
   triggerCollide:(kind)=>collide({kind,x:0,z:0.5,done:false}),
   finishNow:()=>finishFinalize()
@@ -3827,8 +3970,8 @@ if($('vfxToggleMotionBlur'))$('vfxToggleMotionBlur').onclick=()=>{setVfxFx({bgMo
 
 function runNewGame(){
   const c=CHAR_META[activeChar]||CHAR_META[0];
-  if(!confirm(`${c.emoji} ${c.name}(${c.role}) 프로필의 저장된 층과 장식을 초기화할까요?\n(다른 캐릭터 프로필은 유지돼요)`))return;
-  if(!confirm(`정말 ${c.name}(${c.role}) 프로필을 1층부터 다시 시작할까요?`))return;
+  if(!confirm(`${c.emoji} ${charLabel(c)} 프로필의 저장된 층과 장식을 초기화할까요?\n(다른 캐릭터 프로필은 유지돼요)`))return;
+  if(!confirm(`정말 ${charLabel(c)} 프로필을 1층부터 다시 시작할까요?`))return;
   saveProfile(activeChar,{floor:1,shards:0,owned:[],equipped:[]});
   applyActiveProfileToRuntime();
   course=buildCourse(floor);
@@ -3862,7 +4005,7 @@ function runNewGame(){
   };
   if($('newGame'))$('newGame').onclick=runNewGame;
 $('dockNew').onclick=runNewGame;
-$('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터: '+CHAR_META[activeChar].name+'('+CHAR_META[activeChar].role+')'+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
+$('saveNotice').textContent='저장된 진행: '+floor+'층 · 선택 캐릭터: '+charLabel(CHAR_META[activeChar])+(persistentSave?'':' · 이 브라우저에서는 종료 후 저장이 유지되지 않을 수 있어요');
 world(0);
 last=performance.now();
 cancelAnimationFrame(raf);
@@ -3888,7 +4031,7 @@ function adminOpen(){
   if($('adminDiffPreset'))$('adminDiffPreset').value=adminDiffPreset;
   syncAdminCharSpeedInputs();
   const admC=CHAR_META[sister]||CHAR_META[0];
-  $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${CHAR_META[adminChar].name}(${CHAR_META[adminChar].role}) · ${score}점 · KST ${getKstDateKey()}`;
+  $('adminInfo').textContent=`현재 ${floor}층 · ${adminMode==='solo'?'단독·':'협동·'}${charLabel(CHAR_META[adminChar])} · ${score}점 · KST ${getKstDateKey()}`;
   $('adminPanel').hidden=false;
   for(const k of ['adminSetScore','adminFinish','adminPowers'])$(k).disabled=!(adminTest&&state==='paused');
 }
@@ -3978,7 +4121,7 @@ function syncAdminGoLabel(){
   const mode= $('adminMode')?$('adminMode').value:'coop';
   const charIdx=$('adminChar')?clampCharIdx(Number($('adminChar').value)):0;
   const c=CHAR_META[charIdx]||CHAR_META[0];
-  $('adminGo').textContent=`선택한 층 시작 (${mode==='solo'?'단독':'협동'}·${c.role==='엄마'?'엄마':c.role==='동생'?'동생':'언니'})`;
+  $('adminGo').textContent=`선택한 층 시작 (${mode==='solo'?'단독':'협동'}·${c.role||c.name})`;
 }
 $('adminMode').onchange=()=>{syncAdminGoLabel();};
 $('adminChar').onchange=()=>{syncAdminGoLabel();};

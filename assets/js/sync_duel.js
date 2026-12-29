@@ -29,7 +29,7 @@
   const CHAR_LABELS = Object.freeze({
     porong: '👑 포롱 (언니)',
     lumi: '🌸 루미 (동생)',
-    black: '🖤 블랙 (엄마)'
+    black: '🖤 "갓"'
   });
 
   function safeParse(raw, fallback) {

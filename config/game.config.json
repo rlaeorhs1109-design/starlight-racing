@@ -419,8 +419,8 @@
   },
   "coopPairs": [
     { "id": "porong_lumi", "label": "포롱(언니) + 루미(동생)", "members": [0, 1] },
-    { "id": "porong_black", "label": "포롱(언니) + 블랙(엄마)", "members": [0, 2] },
-    { "id": "lumi_black", "label": "루미(동생) + 블랙(엄마)", "members": [1, 2] }
+    { "id": "porong_black", "label": "포롱(언니) + \"갓\"", "members": [0, 2] },
+    { "id": "lumi_black", "label": "루미(동생) + \"갓\"", "members": [1, 2] }
   ],
   "firebase": {
     "databaseURL": "https://our-fridge-170a1-default-rtdb.asia-southeast1.firebasedatabase.app"

@@ -367,7 +367,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
     <div class="lobbyProfileStrip" id="lobbyProfileStrip" role="group" aria-label="프로필 전환">
       <button class="lobbyProfBtn active" data-lobby-char="0" type="button">👑 포롱</button>
       <button class="lobbyProfBtn" data-lobby-char="1" type="button">🌸 루미</button>
-      <button class="lobbyProfBtn" data-lobby-char="2" type="button">🖤 블랙(엄마)</button>
+      <button class="lobbyProfBtn" data-lobby-char="2" type="button">🖤 &quot;갓&quot;</button>
     </div>
     <div class="lobbySubPill" id="lobbyStatusPill">현재 1층 · 별빛 마을 · ✨ 0 조각</div>
     <button class="launchBigBtn" id="enterTowerModalBtn" type="button">🚀 게임속으로 출발</button>
@@ -389,14 +389,14 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
             <span class="charProfileStat" id="statPair_porong_lumi">🏰 1층</span>
           </button>
           <button class="coopPairCard" id="pairPorongBlack" data-coop-pair="porong_black" type="button" role="radio" aria-checked="false">
-            <div class="coopDuoAvatars"><img data-avatar-char="0" alt="포롱"><img data-avatar-char="2" alt="블랙"></div>
-            <b>👑 포롱 + 🖤 블랙</b>
+            <div class="coopDuoAvatars"><img data-avatar-char="0" alt="포롱"><img data-avatar-char="2" alt="&quot;갓&quot;"></div>
+            <b>👑 포롱 + 🖤 &quot;갓&quot;</b>
             <small>언니 + 엄마 교대</small>
             <span class="charProfileStat" id="statPair_porong_black">🏰 1층</span>
           </button>
           <button class="coopPairCard" id="pairLumiBlack" data-coop-pair="lumi_black" type="button" role="radio" aria-checked="false">
-            <div class="coopDuoAvatars"><img data-avatar-char="1" alt="루미"><img data-avatar-char="2" alt="블랙"></div>
-            <b>🌸 루미 + 🖤 블랙</b>
+            <div class="coopDuoAvatars"><img data-avatar-char="1" alt="루미"><img data-avatar-char="2" alt="&quot;갓&quot;"></div>
+            <b>🌸 루미 + 🖤 &quot;갓&quot;</b>
             <small>동생 + 엄마 교대</small>
             <span class="charProfileStat" id="statPair_lumi_black">🏰 1층</span>
           </button>
@@ -418,8 +418,8 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
             <span class="charProfileStat" id="statChar_1">🏰 1층 · ✨ 0</span>
           </button>
           <button class="charPickCard" id="pickBlack" type="button" role="radio" aria-checked="false">
-            <img class="charPortrait" id="pickBlackImg" alt="블랙 엄마">
-            <b>🖤 블랙 · 엄마</b>
+            <img class="charPortrait" id="pickBlackImg" alt="&quot;갓&quot;">
+            <b>🖤 &quot;갓&quot;</b>
             <small>와이프 전용 · 독립 저장</small>
             <span class="charProfileStat" id="statChar_2">🏰 1층 · ✨ 0</span>
           </button>
@@ -493,7 +493,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
       <div class="modalActions" id="syncCharPicker" style="margin:6px 0">
         <button class="btn alt" type="button" data-sync-char="porong" data-sync-code="0328">👑 포롱 · 0328</button>
         <button class="btn alt" type="button" data-sync-char="lumi" data-sync-code="0402">🌸 루미 · 0402</button>
-        <button class="btn alt" type="button" data-sync-char="black" data-sync-code="0205">🖤 블랙 · 0205</button>
+        <button class="btn alt" type="button" data-sync-char="black" data-sync-code="0205">🖤 &quot;갓&quot; · 0205</button>
       </div>
       <div class="syncCodeBox" id="syncCodeDisplay">👑 포롱 · 0328</div>
       <div class="small" id="syncStatusBadge" style="margin:4px 0;font-weight:900;color:#9df8dc">💾 로컬 백업 준비됨</div>
@@ -594,7 +594,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
         <select id="adminChar">
           <option value="0">언니·포롱</option>
           <option value="1">동생·루미</option>
-          <option value="2">엄마·블랙</option>
+          <option value="2">&quot;갓&quot;</option>
         </select>
       </label>
     </div>
@@ -620,7 +620,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
     <div class="grid" style="margin-top:6px">
       <label>포롱 배율 (0.5~2.0)<input id="adminSpeedPorong" type="number" min="0.5" max="2.0" step="0.05" value="1.00"></label>
       <label>루미 배율 (0.5~2.0)<input id="adminSpeedLumi" type="number" min="0.5" max="2.0" step="0.05" value="0.85"></label>
-      <label>블랙 배율 (0.5~2.0)<input id="adminSpeedBlack" type="number" min="0.5" max="2.0" step="0.05" value="1.12"></label>
+      <label>&quot;갓&quot; 배율 (0.5~2.0)<input id="adminSpeedBlack" type="number" min="0.5" max="2.0" step="0.05" value="1.12"></label>
     </div>
     <div style="display:flex;gap:6px;margin-top:4px">
       <button id="adminApplyCharSpeeds" type="button" style="flex:1;margin:0">본게임에 적용</button>
@@ -632,7 +632,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
         <select id="adminTicketChar">
           <option value="0">언니·포롱</option>
           <option value="1">동생·루미</option>
-          <option value="2">엄마·블랙</option>
+          <option value="2">&quot;갓&quot;</option>
           <option value="all">전체 캐릭터</option>
         </select>
       </label>
@@ -2330,7 +2330,7 @@ const CHAR_META=[
     svg:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTkwIj48ZWxsaXBzZSBjeD0iOTAiIGN5PSIxNzciIHJ4PSI0OSIgcnk9IjgiIGZpbGw9IiMxODI4NGMiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik01MyA5OSBRMzAgMTI1IDQ0IDE1MyBMNTkgMTQ5IDY1IDExOSBNMTI3IDk5IFExNTAgMTI1IDEzNiAxNTMgTDEyMSAxNDkgMTE1IDExOSIgZmlsbD0iI2ZmZTFjNyIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjIgMTAyIFE5MCA5MSAxMTggMTAyIEwxMzIgMTU1IFE5MCAxNzAgNDggMTU1WiIgZmlsbD0iI2Y1OGFiNCIgc3Ryb2tlPSIjNzU0MTViIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNNjcgMTU2djE3aC0xNXEtNSA5IDI0IDdsNS0yNCBNOTkgMTU2bDUgMjRxMjkgMiAyNC03aC0xNXYtMTciIGZpbGw9IiNmZmY0ZGIiIHN0cm9rZT0iIzc1NDE1YiIgc3Ryb2tlLXdpZHRoPSIzIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNjUiIHJ4PSI1MiIgcnk9IjQ5IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjQ1IiBjeT0iMTAxIiByeD0iMTMiIHJ5PSIyNiIgZmlsbD0iIzc1NDE1YiIvPjxlbGxpcHNlIGN4PSIxMzUiIGN5PSIxMDEiIHJ4PSIxMyIgcnk9IjI2IiBmaWxsPSIjNzU0MTViIi8+PGVsbGlwc2UgY3g9IjkwIiBjeT0iNzYiIHJ4PSI0MyIgcnk9IjM5IiBmaWxsPSIjZmZlMGM1Ii8+PHBhdGggZD0iTTQ3IDYzUTUzIDI0IDkwIDM1UTEyNSAyNCAxMzQgNjNRMTA2IDY2IDk0IDQ3UTc3IDY5IDQ3IDYzIiBmaWxsPSIjNzU0MTViIi8+PHBhdGggZD0iTTM4IDQ4UTM4IDcgOTAgN1ExNDIgNyAxNDIgNDhROTAgNjQgMzggNDgiIGZpbGw9IiNlZjgyYjQiIHN0cm9rZT0iI2ZmZGM3OSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTkwIDEzbDUgMTIgMTMgMS0xMCA4IDMgMTMtMTEtNy0xMSA3IDMtMTMtMTAtOCAxMy0xeiIgZmlsbD0iI2ZmZTA4MCIvPjxnIGZpbGw9IiMzNzI5NGYiPjxlbGxpcHNlIGN4PSI3MiIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PGVsbGlwc2UgY3g9IjEwOCIgY3k9Ijc4IiByeD0iOCIgcnk9IjEyIi8+PC9nPjxnIGZpbGw9IndoaXRlIj48Y2lyY2xlIGN4PSI3NCIgY3k9Ijc0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTEwIiBjeT0iNzQiIHI9IjMiLz48L2c+PGcgZmlsbD0iI2Y0YTNhNCI+PGVsbGlwc2UgY3g9IjYwIiBjeT0iOTIiIHJ4PSI4IiByeT0iNCIvPjxlbGxpcHNlIGN4PSIxMjAiIGN5PSI5MiIgcng9IjgiIHJ5PSI0Ii8+PC9nPjxwYXRoIGQ9Ik04MiA5NHE4IDEyIDE2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E2NTA2NCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTAgMTE1bDUgMTAgMTEgMi04IDggMiAxMS0xMC01LTEwIDUgMi0xMS04LTggMTEtMnoiIGZpbGw9IiNmZmUwODAiLz48L3N2Zz4='
   },
   {
-    id:2,key:'black',name:'블랙',role:'엄마',emoji:'🖤',
+    id:2,key:'black',name:'"갓"',role:'엄마',emoji:'🖤',
     svg:BLACK_PORTRAIT_SVG
   }
 ];
@@ -2657,8 +2657,8 @@ function clampCharIdx(v){
 }
 const DEFAULT_COOP_PAIRS=[
   {id:'porong_lumi',label:'포롱(언니) + 루미(동생)',members:[0,1]},
-  {id:'porong_black',label:'포롱(언니) + 블랙(엄마)',members:[0,2]},
-  {id:'lumi_black',label:'루미(동생) + 블랙(엄마)',members:[1,2]}
+  {id:'porong_black',label:'포롱(언니) + "갓"',members:[0,2]},
+  {id:'lumi_black',label:'루미(동생) + "갓"',members:[1,2]}
 ];
 function getCoopPairs(){
   return (GAME_CFG&&Array.isArray(GAME_CFG.coopPairs)&&GAME_CFG.coopPairs.length)?GAME_CFG.coopPairs:DEFAULT_COOP_PAIRS;
@@ -3074,7 +3074,7 @@ function renderShop(){
       `<div class="shopPreviewGroup">`+
         `<button class="shopMiniBtn ${activeChar===0?'active':''}" data-shop-char="0" type="button">👑 포롱</button>`+
         `<button class="shopMiniBtn ${activeChar===1?'active':''}" data-shop-char="1" type="button">🌸 루미</button>`+
-        `<button class="shopMiniBtn ${activeChar===2?'active':''}" data-shop-char="2" type="button">🖤 블랙</button>`+
+        `<button class="shopMiniBtn ${activeChar===2?'active':''}" data-shop-char="2" type="button">🖤 "갓"</button>`+
       `</div>`+
       `<div class="shopPreviewGroup">`+
         `<button class="shopMiniBtn ${shopPreviewAngle==='front'?'active':''}" data-shop-angle="front" type="button">앞모습</button>`+
@@ -3239,7 +3239,7 @@ if(window.StarlightDuelManager){
   });
 }
 const FIXED_CHAR_SYNC_CODES={porong:'0328',lumi:'0402',black:'0205'};
-const FIXED_CHAR_LABELS={porong:'👑 포롱 (언니)',lumi:'🌸 루미 (동생)',black:'🖤 블랙 (엄마)'};
+const FIXED_CHAR_LABELS={porong:'👑 포롱 (언니)',lumi:'🌸 루미 (동생)',black:'🖤 "갓"'};
 let pendingCrossCharBind=null;
 function formatSyncTime(ts){
   return ts?new Date(ts).toLocaleTimeString('ko-KR'):'기록 없음';
@@ -3345,7 +3345,7 @@ if($('syncSeedAllBtn'))$('syncSeedAllBtn').onclick=async()=>{
   if(!syncMgr)return;
   const r=await syncMgr.seedAllFixedCharacters();
   renderSyncUi();
-  toast(r.ok?'🌱 포롱(0328)·루미(0402)·블랙(0205) 전체 동기화 완료!':'💾 로컬 백업 완료 (원격 대기)',4000);
+  toast(r.ok?'🌱 포롱(0328)·루미(0402)·"갓"(0205) 전체 동기화 완료!':'💾 로컬 백업 완료 (원격 대기)',4000);
 };
 if($('syncPushBtn'))$('syncPushBtn').onclick=async()=>{
   if(!syncMgr)return;
@@ -3378,7 +3378,7 @@ if($('syncRestoreBtn'))$('syncRestoreBtn').onclick=async()=>{
   $('syncConfirmDesc').innerHTML=`코드 <b>${res.code}</b> 백업을 불러와 현재 기기와 병합할까요?<br><br>`+
     `👑 포롱(0328): ${p.porong?p.porong.floor:1}층 · ✨${p.porong?p.porong.shards:0}<br>`+
     `🌸 루미(0402): ${p.lumi?p.lumi.floor:1}층 · ✨${p.lumi?p.lumi.shards:0}<br>`+
-    `🖤 블랙(0205): ${p.black?p.black.floor:1}층 · ✨${p.black?p.black.shards:0}<br><br>`+
+    `🖤 "갓"(0205): ${p.black?p.black.floor:1}층 · ✨${p.black?p.black.shards:0}<br><br>`+
     `<span class="small">(병합 규칙: 최고 층/점수 보존 · 해금 합집합 · 최신 updatedAt 반영)</span>`;
   $('syncConfirmModal').classList.remove('hidden');
   $('syncConfirmModal').setAttribute('aria-hidden','false');
@@ -3965,7 +3965,7 @@ if($('adminApplyCharSpeeds'))$('adminApplyCharSpeeds').onclick=()=>{
   syncAdminCharSpeedInputs();
   course=buildCourse(floor);
   hud();
-  toast(`⚡ 캐릭터 속도 배율 본게임 적용! (포롱 ${charSpeedMults[0]} · 루미 ${charSpeedMults[1]} · 블랙 ${charSpeedMults[2]})`);
+  toast(`⚡ 캐릭터 속도 배율 본게임 적용! (포롱 ${charSpeedMults[0]} · 루미 ${charSpeedMults[1]} · "갓" ${charSpeedMults[2]})`);
 };
 if($('adminResetCharSpeeds'))$('adminResetCharSpeeds').onclick=()=>{
   charSpeedMults=saveCharSpeedMults({...DEFAULT_CHAR_SPEED_MULTS});

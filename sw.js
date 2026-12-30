@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'master30_11_jiwoo';
+const CACHE_NAME = CACHE_PREFIX + 'master30_12_human_trio';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -703,7 +703,9 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
         <button class="camToggleBtn on" id="vfxToggleParticles" type="button" aria-pressed="true">타이어 파티클 ON</button>
         <button class="camToggleBtn on" id="vfxToggleSpeedLines" type="button" aria-pressed="true">스피드 라인 ON</button>
         <button class="camToggleBtn on" id="vfxToggleMotionBlur" type="button" aria-pressed="true">배경 모션블러 ON</button>
-        <button class="camToggleBtn" id="adminJiwooSkinToggle" type="button" aria-pressed="false">👧 지우 (인간화) 스킨 OFF</button>
+        <button class="camToggleBtn" id="adminJiwooSkinToggle" type="button" aria-pressed="false">👧 지우 (인간화) OFF</button>
+        <button class="camToggleBtn" id="adminSeowooSkinToggle" type="button" aria-pressed="false">🎀 서우 (인간화) OFF</button>
+        <button class="camToggleBtn" id="adminGatSkinToggle" type="button" aria-pressed="false">🖤 &quot;갓&quot; (인간화) OFF</button>
       </div>
     </div>
     <hr>
@@ -952,35 +954,64 @@ function getActiveLodTier(){
   if(saveData||(devMem>0&&devMem<=maxMem)||(isNarrowTouch&&cores>0&&cores<=maxCores))return 'lite';
   return pol.default==='lite'?'lite':'game';
 }
-const JIWOO_SKIN_KEY='star_human_jiwoo_skin_v1';
-const JIWOO_HUMAN_GLB_URL='./assets/models/jiwoo_human_v1.glb';
-let jiwooSkinOn=originalGet(JIWOO_SKIN_KEY)==='1';
-function syncJiwooSkinButtons(){
-  const aBtn=$('adminJiwooSkinToggle');
-  if(aBtn){
-    aBtn.classList.toggle('on',jiwooSkinOn);
-    aBtn.setAttribute('aria-pressed',String(jiwooSkinOn));
-    aBtn.textContent=`👧 지우 (인간화) 스킨 ${jiwooSkinOn?'ON':'OFF'}`;
+const HUMAN_SKIN_DEFS={
+  jiwoo:{id:'jiwoo',key:'star_human_jiwoo_skin_v1',url:'./assets/models/jiwoo_human_v1.glb',scale:1.04,emoji:'👧',label:'지우 (인간화)'},
+  seowoo:{id:'seowoo',key:'star_human_seowoo_skin_v1',url:'./assets/models/seowoo_human_v1.glb',scale:0.91,emoji:'🎀',label:'서우 (인간화)'},
+  gat:{id:'gat',key:'star_human_gat_skin_v1',url:'./assets/models/suyeon_human_v1.glb',scale:1.23,emoji:'🖤',label:'"갓" (인간화)'}
+};
+const HUMAN_SKIN_IDS=['jiwoo','seowoo','gat'];
+function loadActiveHumanSkin(){
+  for(const id of HUMAN_SKIN_IDS){
+    if(originalGet(HUMAN_SKIN_DEFS[id].key)==='1')return id;
   }
-  const sBtn=$('shopJiwooSkinBtn');
-  if(sBtn){
-    sBtn.classList.toggle('active',jiwooSkinOn);
-    sBtn.setAttribute('aria-pressed',String(jiwooSkinOn));
-    sBtn.textContent=`👧 지우 (인간화) ${jiwooSkinOn?'ON':'OFF'}`;
+  return '';
+}
+let activeHumanSkin=loadActiveHumanSkin();
+let jiwooSkinOn=activeHumanSkin==='jiwoo';
+function getActiveHumanSkinDef(){
+  return activeHumanSkin&&HUMAN_SKIN_DEFS[activeHumanSkin]?HUMAN_SKIN_DEFS[activeHumanSkin]:null;
+}
+function syncHumanSkinButtons(){
+  const pairs=[
+    ['jiwoo','adminJiwooSkinToggle','shopJiwooSkinBtn'],
+    ['seowoo','adminSeowooSkinToggle','shopSeowooSkinBtn'],
+    ['gat','adminGatSkinToggle','shopGatSkinBtn']
+  ];
+  for(const [id,adminId,shopId] of pairs){
+    const def=HUMAN_SKIN_DEFS[id];
+    const on=activeHumanSkin===id;
+    const aBtn=$(adminId);
+    if(aBtn){
+      aBtn.classList.toggle('on',on);
+      aBtn.setAttribute('aria-pressed',String(on));
+      aBtn.textContent=`${def.emoji} ${def.label} ${on?'ON':'OFF'}`;
+    }
+    const sBtn=$(shopId);
+    if(sBtn){
+      sBtn.classList.toggle('active',on);
+      sBtn.setAttribute('aria-pressed',String(on));
+      sBtn.textContent=`${def.emoji} ${def.label} ${on?'ON':'OFF'}`;
+    }
   }
 }
-function setJiwooSkin(on){
-  jiwooSkinOn=!!on;
-  originalSet(JIWOO_SKIN_KEY,jiwooSkinOn?'1':'0');
-  syncJiwooSkinButtons();
+function setHumanSkin(skinId,on){
+  const target=HUMAN_SKIN_DEFS[skinId]?skinId:'';
+  activeHumanSkin=(target&&on)?target:'';
+  jiwooSkinOn=activeHumanSkin==='jiwoo';
+  for(const id of HUMAN_SKIN_IDS){
+    originalSet(HUMAN_SKIN_DEFS[id].key,activeHumanSkin===id?'1':'0');
+  }
+  syncHumanSkinButtons();
   syncActiveGlbSlot();
   if(isShopOpen())renderShop();
   if(state==='intro'||state==='paused')world(idleAnimClock||elapsed||0);
-  return jiwooSkinOn;
+  return activeHumanSkin;
 }
+function setJiwooSkin(on){return setHumanSkin('jiwoo',on)==='jiwoo';}
 function getExternalGlbUrl(charIdx,vehicleId,forceTier=null){
-  if(jiwooSkinOn&&!forceTier){
-    return withModelCacheBuster(JIWOO_HUMAN_GLB_URL);
+  const hDef=getActiveHumanSkinDef();
+  if(hDef&&!forceTier){
+    return withModelCacheBuster(hDef.url);
   }
   const m=GAME_CFG&&GAME_CFG.models;
   if(!m)return null;
@@ -1091,13 +1122,14 @@ function rigDraw(x,t,sn,mountSpec){
   const extUrl=getExternalGlbUrl(charIdx,mount.id);
   if(glbSlots&&extUrl){
     const baseExtScale=((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
-    // 10-year-old proportional scale when Jiwoo (human) skin is active
-    const extScale=jiwooSkinOn?(1.04*baseExtScale):((mount.characterScale||1)*baseExtScale);
+    const hDef=getActiveHumanSkinDef();
+    // Relative height ratio: "갓" 1.23 (1.00) : 지우 1.04 (0.846) : 서우 0.91 (0.740)
+    const extScale=hDef?(hDef.scale*baseExtScale):((mount.characterScale||1)*baseExtScale);
     const spin=spinUntil>elapsed?((.45-(spinUntil-elapsed))/ .45)*Math.PI*2.5:0;
     const extModel=composeMountMatrix(x,baseY,.5,yaw,mount.characterOffset,extScale,((mount.facingYaw&&mount.facingYaw.modelYawOffset)||0)+spin);
     const autoGround=!(GAME_CFG&&GAME_CFG.models&&GAME_CFG.models.autoGround===false);
     const glbClip=sn===0?name:(mount.rideClip||name);
-    if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround,{charIdx,vehicleId:mount.id,skin:jiwooSkinOn?'jiwoo_human':'default'})){
+    if(glbSlots.render(extUrl,extModel,proj,view,t,glbClip,autoGround,{charIdx,vehicleId:mount.id,skin:hDef?hDef.id:'default'})){
       lastRenderUsedGlb=true;
       gl.useProgram(prog);
       return;
@@ -1751,9 +1783,11 @@ function world(t){
       const stageCy=(sr&&sr.height>40)?(sr.top+usableH*0.52):(isPortrait?ch*0.20:ch*0.48);
       const stageHFrac=Math.max(0.24,Math.min(0.92,usableH/ch));
       const stageWFrac=Math.max(0.28,Math.min(0.95,stageW/cw));
-      // Bounding-box auto framing (feet y=0 to crown/hat top y≈2.70, ~10% top/bottom margin)
+      // Bounding-box auto framing (feet y=0 to crown/hat top, ~10% top/bottom margin across all 3 human heights)
       const extScale=((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
-      const charScale=(mount.characterScale||1)*extScale;
+      const hDef=getActiveHumanSkinDef();
+      const baseCharScale=hDef?hDef.scale:(mount.characterScale||1);
+      const charScale=baseCharScale*extScale;
       const charH=2.55*charScale;
       const charW=1.40*charScale;
       const isUpper=shopZoomMode==='upper';
@@ -1761,7 +1795,8 @@ function world(t){
       const fitW=isUpper?(charW*0.68):charW;
       const distY=((fitH/(0.80*stageHFrac))*0.5)/Math.tan(fovY*0.5);
       const distX=((fitW/(0.76*stageWFrac))*0.5)/Math.tan(fovX*0.5);
-      const minDist=isUpper?2.3:(isPortrait?4.35:3.1);
+      const scaleRatio=Math.max(1,baseCharScale/1.04);
+      const minDist=isUpper?(2.3*scaleRatio):(isPortrait?(4.35*scaleRatio):(3.1*scaleRatio));
       const dist=Math.max(minDist,Math.min(11.5,Math.max(distY,distX)));
       const halfVisH=dist*Math.tan(fovY*0.5);
       const halfVisW=halfVisH*aspect;
@@ -3191,7 +3226,9 @@ function renderShop(){
         `<button class="shopMiniBtn ${activeChar===0?'active':''}" data-shop-char="0" type="button">👑 포롱</button>`+
         `<button class="shopMiniBtn ${activeChar===1?'active':''}" data-shop-char="1" type="button">🌸 루미</button>`+
         `<button class="shopMiniBtn ${activeChar===2?'active':''}" data-shop-char="2" type="button">🖤 "갓"</button>`+
-        `<button class="shopMiniBtn ${jiwooSkinOn?'active':''}" id="shopJiwooSkinBtn" type="button" aria-pressed="${jiwooSkinOn}">👧 지우 (인간화) ${jiwooSkinOn?'ON':'OFF'}</button>`+
+        `<button class="shopMiniBtn ${activeHumanSkin==='jiwoo'?'active':''}" id="shopJiwooSkinBtn" type="button" aria-pressed="${activeHumanSkin==='jiwoo'}">👧 지우 (인간화) ${activeHumanSkin==='jiwoo'?'ON':'OFF'}</button>`+
+        `<button class="shopMiniBtn ${activeHumanSkin==='seowoo'?'active':''}" id="shopSeowooSkinBtn" type="button" aria-pressed="${activeHumanSkin==='seowoo'}">🎀 서우 (인간화) ${activeHumanSkin==='seowoo'?'ON':'OFF'}</button>`+
+        `<button class="shopMiniBtn ${activeHumanSkin==='gat'?'active':''}" id="shopGatSkinBtn" type="button" aria-pressed="${activeHumanSkin==='gat'}">🖤 "갓" (인간화) ${activeHumanSkin==='gat'?'ON':'OFF'}</button>`+
       `</div>`+
       `<div class="shopPreviewGroup">`+
         `<button class="shopMiniBtn ${shopPreviewAngle==='front'?'active':''}" data-shop-angle="front" type="button">앞모습</button>`+
@@ -3247,10 +3284,14 @@ function renderShop(){
     setSelectedChar(+b.dataset.shopChar,true);
     renderShop();
   });
-  if($('shopJiwooSkinBtn'))$('shopJiwooSkinBtn').onclick=()=>{
-    setJiwooSkin(!jiwooSkinOn);
-    toast(`👧 지우 (인간화) 스킨 ${jiwooSkinOn?'적용!':'해제 (기본 모델 복귀)'}`);
-  };
+  for(const [id,btnId] of [['jiwoo','shopJiwooSkinBtn'],['seowoo','shopSeowooSkinBtn'],['gat','shopGatSkinBtn']]){
+    if($(btnId))$(btnId).onclick=()=>{
+      const nextOn=activeHumanSkin!==id;
+      setHumanSkin(id,nextOn);
+      const def=HUMAN_SKIN_DEFS[id];
+      toast(`${def.emoji} ${def.label} 스킨 ${nextOn?'적용!':'해제 (기본 모델 복귀)'}`);
+    };
+  }
   $('shopItems').querySelectorAll('[data-shop-angle]').forEach(b=>b.onclick=()=>{
     shopPreviewAngle=b.dataset.shopAngle;
     shopDragYaw=0;
@@ -3959,11 +4000,12 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0',shopState:{open:isShopOpen(),zoom:shopZoomMode,compareBefore:shopCompareBefore,dragYaw:+shopDragYaw.toFixed(3),angle:shopPreviewAngle,cam:shopLastCamInfo},jiwooSkinOn,glbSlot:glbSlots?glbSlots.getSnapshot():null}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0',shopState:{open:isShopOpen(),zoom:shopZoomMode,compareBefore:shopCompareBefore,dragYaw:+shopDragYaw.toFixed(3),angle:shopPreviewAngle,cam:shopLastCamInfo},jiwooSkinOn,activeHumanSkin,humanSkinScales:{gat:HUMAN_SKIN_DEFS.gat.scale,jiwoo:HUMAN_SKIN_DEFS.jiwoo.scale,seowoo:HUMAN_SKIN_DEFS.seowoo.scale},glbSlot:glbSlots?glbSlots.getSnapshot():null}),
   setCamFx:(patch)=>setCamFx(patch),
   setAtmoFx:(patch)=>setAtmoFx(patch),
   setVfxFx:(patch)=>setVfxFx(patch),
   setJiwooSkin:(on)=>setJiwooSkin(on),
+  setHumanSkin:(id,on)=>setHumanSkin(id,on),
   openAdmin:()=>adminOpen(),
   openShop:()=>openShopDrawer(),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;if(v.boost!=null)boost=v.boost;if(v.playerX!=null)playerX=v.playerX;if(v.joySteer!=null)joySteer=v.joySteer;if(v.jumpT!=null)jumpT=v.jumpT;hud();},
@@ -4005,8 +4047,15 @@ if($('vfxToggleColor'))$('vfxToggleColor').onclick=()=>{setVfxFx({colorGrading:!
 if($('vfxToggleParticles'))$('vfxToggleParticles').onclick=()=>{setVfxFx({tireParticles:!vfxFx.tireParticles});toast(`💨 타이어 파티클 ${vfxFx.tireParticles?'ON':'OFF'}`);};
 if($('vfxToggleSpeedLines'))$('vfxToggleSpeedLines').onclick=()=>{setVfxFx({speedLines:!vfxFx.speedLines});toast(`⚡ 스피드 라인 ${vfxFx.speedLines?'ON':'OFF'}`);};
 if($('vfxToggleMotionBlur'))$('vfxToggleMotionBlur').onclick=()=>{setVfxFx({bgMotionBlur:!vfxFx.bgMotionBlur});toast(`🌀 배경 모션블러 ${vfxFx.bgMotionBlur?'ON':'OFF'}`);};
-syncJiwooSkinButtons();
-if($('adminJiwooSkinToggle'))$('adminJiwooSkinToggle').onclick=()=>{setJiwooSkin(!jiwooSkinOn);toast(`👧 지우 (인간화) 스킨 ${jiwooSkinOn?'ON':'OFF'}`);};
+syncHumanSkinButtons();
+for(const [id,btnId] of [['jiwoo','adminJiwooSkinToggle'],['seowoo','adminSeowooSkinToggle'],['gat','adminGatSkinToggle']]){
+  if($(btnId))$(btnId).onclick=()=>{
+    const nextOn=activeHumanSkin!==id;
+    setHumanSkin(id,nextOn);
+    const def=HUMAN_SKIN_DEFS[id];
+    toast(`${def.emoji} ${def.label} ${nextOn?'ON':'OFF'}`);
+  };
+}
 
 function runNewGame(){
   const c=CHAR_META[activeChar]||CHAR_META[0];

@@ -73,6 +73,32 @@
     }
   `;
 
+  const GLB_PROP_FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform float uHasTex;
+    uniform vec4 uBaseColor;
+    uniform vec3 uTint;
+    uniform vec3 uEmissive;
+    uniform vec3 uLightDir;
+    varying vec3 vN;
+    varying vec3 vW;
+    varying vec2 vUv;
+    void main() {
+      vec4 tex = uHasTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
+      vec3 base = tex.rgb * uBaseColor.rgb * uTint;
+      vec3 nN = normalize(vN);
+      float ndl = max(dot(nN, normalize(uLightDir)), 0.0);
+      float backNdl = max(dot(-nN, normalize(uLightDir)), 0.0);
+      float rim = pow(1.0 - max(dot(nN, vec3(0.0, 0.25, 0.96)), 0.0), 2.2) * 0.20;
+      float shade = 0.62 + 0.36 * max(ndl, backNdl * 0.55);
+      vec3 col = base * shade + uEmissive + vec3(rim) * uTint;
+      float fog = smoothstep(26.0, 68.0, length(vW - vec3(0.0, 3.0, 9.0)));
+      col = mix(col, vec3(0.68, 0.80, 0.95), fog * 0.20);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), tex.a * uBaseColor.a);
+    }
+  `;
+
   function compileShader(gl, type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
@@ -235,6 +261,7 @@
       this.maxBones = Math.max(28, Math.min(56, Math.floor((maxVec4 - 16) / 4)));
       this.skinProg = createProgram(gl, buildSkinVs(this.maxBones), GLB_FS);
       this.staticProg = createProgram(gl, GLB_STATIC_VS, GLB_FS);
+      this.propProg = createProgram(gl, GLB_STATIC_VS, GLB_PROP_FS);
       this.skinLoc = {
         aPos: gl.getAttribLocation(this.skinProg, 'aPos'),
         aNorm: gl.getAttribLocation(this.skinProg, 'aNorm'),
@@ -260,6 +287,20 @@
         uBaseColor: gl.getUniformLocation(this.staticProg, 'uBaseColor'),
         uLightDir: gl.getUniformLocation(this.staticProg, 'uLightDir')
       };
+      this.propLoc = {
+        aPos: gl.getAttribLocation(this.propProg, 'aPos'),
+        aNorm: gl.getAttribLocation(this.propProg, 'aNorm'),
+        aUv: gl.getAttribLocation(this.propProg, 'aUv'),
+        uModel: gl.getUniformLocation(this.propProg, 'uModel'),
+        uViewProj: gl.getUniformLocation(this.propProg, 'uViewProj'),
+        uTex: gl.getUniformLocation(this.propProg, 'uTex'),
+        uHasTex: gl.getUniformLocation(this.propProg, 'uHasTex'),
+        uBaseColor: gl.getUniformLocation(this.propProg, 'uBaseColor'),
+        uTint: gl.getUniformLocation(this.propProg, 'uTint'),
+        uEmissive: gl.getUniformLocation(this.propProg, 'uEmissive'),
+        uLightDir: gl.getUniformLocation(this.propProg, 'uLightDir')
+      };
+      this.propCache = {};
       this.whiteTex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, this.whiteTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
@@ -484,8 +525,250 @@
         hasAsset: !!(this.activeAsset && !this.activeAsset.disposed),
         activeGpuBuffers,
         activeTextures,
+        props: Object.fromEntries(
+          Object.entries(this.propCache || {}).map(([k, v]) => [
+            k,
+            {
+              status: v.status,
+              size: v.bounds ? v.bounds.size.map(n => +n.toFixed(4)) : null,
+              lastNormScale: v.lastNormScale ? +v.lastNormScale.toFixed(6) : null
+            }
+          ])
+        ),
         stats: { ...this.stats }
       };
+    }
+
+    ensureProp(url) {
+      if (!url) return null;
+      const existing = this.propCache[url];
+      if (existing) return existing.status === 'ready' ? existing : null;
+      const entry = { url, status: 'loading', asset: null, bounds: null, lastNormScale: null };
+      this.propCache[url] = entry;
+      fetch(url)
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then(buf => this._parsePropGlb(buf, url))
+        .then(parsed => {
+          entry.asset = parsed.asset;
+          entry.bounds = parsed.bounds;
+          entry.status = 'ready';
+          this._notify();
+        })
+        .catch(err => {
+          entry.status = 'error';
+          entry.error = String(err);
+        });
+      return null;
+    }
+
+    _parsePropGlb(buf, url) {
+      const gl = this.gl;
+      const dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) throw new Error('Invalid prop GLB');
+      const jsonLen = dv.getUint32(12, true);
+      const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buf, 20, jsonLen)));
+      const binBase = 20 + jsonLen + 8;
+
+      const textures = (gltf.textures || []).map(t => {
+        const imgDef = gltf.images && gltf.images[t.source];
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        if (imgDef && imgDef.bufferView != null) {
+          const bv = gltf.bufferViews[imgDef.bufferView];
+          const bytes = new Uint8Array(buf, binBase + (bv.byteOffset || 0), bv.byteLength);
+          const blobUrl = URL.createObjectURL(new Blob([bytes], { type: imgDef.mimeType || 'image/png' }));
+          const im = new Image();
+          im.onload = () => {
+            URL.revokeObjectURL(blobUrl);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+          };
+          im.onerror = () => URL.revokeObjectURL(blobUrl);
+          im.src = blobUrl;
+        }
+        return tex;
+      });
+
+      const materials = (gltf.materials || []).map(mat => {
+        const pbr = mat.pbrMetallicRoughness || {};
+        const bc = Array.isArray(pbr.baseColorFactor) ? pbr.baseColorFactor : [1, 1, 1, 1];
+        const texIdx = pbr.baseColorTexture ? pbr.baseColorTexture.index : -1;
+        const color = texIdx >= 0
+          ? [bc[0], bc[1], bc[2], bc[3] ?? 1]
+          : [Math.pow(bc[0], 1 / 2.2), Math.pow(bc[1], 1 / 2.2), Math.pow(bc[2], 1 / 2.2), bc[3] ?? 1];
+        return { color, tex: texIdx >= 0 ? textures[texIdx] : null };
+      });
+
+      const meshes = (gltf.meshes || []).map(meshDef => ({
+        prims: (meshDef.primitives || []).map(prim => {
+          const pos = toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.POSITION), false, 5126);
+          const vCount = pos.length / 3;
+          const norm = prim.attributes.NORMAL != null
+            ? toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.NORMAL), false, 5126)
+            : new Float32Array(vCount * 3);
+          const uv = prim.attributes.TEXCOORD_0 != null
+            ? toFloat32(readAccessor(gltf, buf, binBase, prim.attributes.TEXCOORD_0), false, 5126)
+            : new Float32Array(vCount * 2);
+          const makeBuf = data => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            return b;
+          };
+          let ib = null, indexCount = 0, indexType = gl.UNSIGNED_SHORT;
+          if (prim.indices != null) {
+            const idxRaw = readAccessor(gltf, buf, binBase, prim.indices);
+            let idxArr = idxRaw;
+            if (idxRaw instanceof Uint32Array) {
+              if (this.uintExt) indexType = gl.UNSIGNED_INT;
+              else { idxArr = new Uint16Array(idxRaw); indexType = gl.UNSIGNED_SHORT; }
+            } else if (!(idxRaw instanceof Uint16Array)) {
+              idxArr = new Uint16Array(idxRaw);
+            }
+            ib = gl.createBuffer();
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxArr, gl.STATIC_DRAW);
+            indexCount = idxArr.length;
+          }
+          const posAcc = gltf.accessors[prim.attributes.POSITION];
+          return {
+            vCount,
+            posBuf: makeBuf(pos),
+            normBuf: makeBuf(norm),
+            uvBuf: makeBuf(uv),
+            ib,
+            indexCount,
+            indexType,
+            mat: prim.material != null ? materials[prim.material] : { color: [1, 1, 1, 1], tex: null },
+            min: posAcc && posAcc.min ? posAcc.min : [0, 0, 0],
+            max: posAcc && posAcc.max ? posAcc.max : [1, 1, 1]
+          };
+        })
+      }));
+
+      const nodes = (gltf.nodes || []).map((n, idx) => ({
+        index: idx,
+        children: n.children || [],
+        mesh: n.mesh != null ? n.mesh : -1,
+        baseT: n.translation ? Float32Array.from(n.translation) : new Float32Array([0, 0, 0]),
+        baseR: n.rotation ? Float32Array.from(n.rotation) : new Float32Array([0, 0, 0, 1]),
+        baseS: n.scale ? Float32Array.from(n.scale) : new Float32Array([1, 1, 1]),
+        baseMat: n.matrix ? Float32Array.from(n.matrix) : null,
+        local: new Float32Array(16),
+        world: new Float32Array(16)
+      }));
+      const sceneDef = (gltf.scenes && gltf.scenes[gltf.scene || 0]) || { nodes: [] };
+      const roots = sceneDef.nodes || [];
+      const updateNode = (idx, parentWorld) => {
+        const n = nodes[idx];
+        if (n.baseMat) n.local.set(n.baseMat);
+        else m4FromTRS(n.local, n.baseT, n.baseR, n.baseS);
+        if (parentWorld) m4Mul(n.world, parentWorld, n.local);
+        else n.world.set(n.local);
+        for (const ch of n.children) updateNode(ch, n.world);
+      };
+      for (const r of roots) updateNode(r, null);
+
+      const min = [Infinity, Infinity, Infinity];
+      const max = [-Infinity, -Infinity, -Infinity];
+      for (const n of nodes) {
+        if (n.mesh < 0) continue;
+        const m = n.world;
+        for (const p of meshes[n.mesh].prims) {
+          const lo = p.min, hi = p.max;
+          for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+            const x = ix ? hi[0] : lo[0], y = iy ? hi[1] : lo[1], z = iz ? hi[2] : lo[2];
+            const wx = m[0] * x + m[4] * y + m[8] * z + m[12];
+            const wy = m[1] * x + m[5] * y + m[9] * z + m[13];
+            const wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+            if (wx < min[0]) min[0] = wx; if (wx > max[0]) max[0] = wx;
+            if (wy < min[1]) min[1] = wy; if (wy > max[1]) max[1] = wy;
+            if (wz < min[2]) min[2] = wz; if (wz > max[2]) max[2] = wz;
+          }
+        }
+      }
+      const size = [Math.max(1e-4, max[0] - min[0]), Math.max(1e-4, max[1] - min[1]), Math.max(1e-4, max[2] - min[2])];
+      const center = [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5, (min[2] + max[2]) * 0.5];
+      return {
+        asset: { url, nodes, meshes, textures },
+        bounds: { min, max, size, center, maxDim: Math.max(size[0], size[1], size[2]) }
+      };
+    }
+
+    renderProp(url, modelArr, projArr, viewArr, opts = {}) {
+      const entry = this.ensureProp(url);
+      if (!entry || entry.status !== 'ready' || !entry.asset || !entry.bounds) return false;
+      const gl = this.gl;
+      const b = entry.bounds;
+      let normScale = 1;
+      if (opts.targetWidth) normScale = opts.targetWidth / b.size[0];
+      else if (opts.targetHeight) normScale = opts.targetHeight / b.size[1];
+      else if (opts.targetSize) normScale = opts.targetSize / b.maxDim;
+      entry.lastNormScale = normScale;
+
+      const anchorY = opts.anchorMode === 'bottom' ? b.min[1] : b.center[1];
+      const normM = new Float32Array([
+        normScale, 0, 0, 0,
+        0, normScale, 0, 0,
+        0, 0, normScale, 0,
+        -b.center[0] * normScale, -anchorY * normScale, -b.center[2] * normScale, 1
+      ]);
+      const baseM = new Float32Array(16);
+      m4Mul(baseM, modelArr, normM);
+      m4Mul(this._vp, projArr, viewArr);
+
+      const tint = opts.tint || [1, 1, 1];
+      const emissive = opts.emissive || [0, 0, 0];
+      const L = this.propLoc;
+      gl.useProgram(this.propProg);
+      gl.uniformMatrix4fv(L.uViewProj, false, this._vp);
+      gl.uniform3f(L.uLightDir, -0.35, 0.88, 0.45);
+      gl.uniform3f(L.uTint, tint[0], tint[1], tint[2]);
+      gl.uniform3f(L.uEmissive, emissive[0], emissive[1], emissive[2]);
+
+      const worldModel = new Float32Array(16);
+      for (const n of entry.asset.nodes) {
+        if (n.mesh < 0) continue;
+        m4Mul(worldModel, baseM, n.world);
+        gl.uniformMatrix4fv(L.uModel, false, worldModel);
+        for (const p of entry.asset.meshes[n.mesh].prims) {
+          gl.uniform4fv(L.uBaseColor, p.mat.color);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, p.mat.tex || this.whiteTex);
+          gl.uniform1i(L.uTex, 0);
+          gl.uniform1f(L.uHasTex, p.mat.tex ? 1.0 : 0.0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, p.posBuf);
+          gl.enableVertexAttribArray(L.aPos);
+          gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, p.normBuf);
+          gl.enableVertexAttribArray(L.aNorm);
+          gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, p.uvBuf);
+          gl.enableVertexAttribArray(L.aUv);
+          gl.vertexAttribPointer(L.aUv, 2, gl.FLOAT, false, 0, 0);
+
+          if (p.ib) {
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib);
+            gl.drawElements(gl.TRIANGLES, p.indexCount, p.indexType, 0);
+          } else {
+            gl.drawArrays(gl.TRIANGLES, 0, p.vCount);
+          }
+          for (const loc of [L.aPos, L.aNorm, L.aUv]) {
+            if (loc >= 0) gl.disableVertexAttribArray(loc);
+          }
+        }
+      }
+      return true;
     }
 
     _parseGlb(buf, url, reqId) {

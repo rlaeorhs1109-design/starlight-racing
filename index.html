@@ -749,6 +749,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
         <button class="camToggleBtn on" id="vfxToggleSpeedLines" type="button" aria-pressed="true">스피드 라인 ON</button>
         <button class="camToggleBtn on" id="vfxToggleMotionBlur" type="button" aria-pressed="true">배경 모션블러 ON</button>
         <button class="camToggleBtn" id="adminJiwooSkinToggle" type="button" aria-pressed="false">👧 지우 (인간화) OFF</button>
+        <button class="camToggleBtn" id="adminJiwooLotusSkinToggle" type="button" aria-pressed="false">🪷 지우 (연꽃 스포츠웨어) OFF</button>
         <button class="camToggleBtn" id="adminSeowooSkinToggle" type="button" aria-pressed="false">🎀 서우 (인간화) OFF</button>
         <button class="camToggleBtn" id="adminGatSkinToggle" type="button" aria-pressed="false">🖤 &quot;갓&quot; (인간화) OFF</button>
       </div>
@@ -761,7 +762,7 @@ body.lobby-mode .coinHud2,body.lobby-mode .footGaugeBottom{display:none!importan
 
 <script src="./config/config.fallback.js?v=m30_01_black_ai"></script>
 <script src="./assets/data/scenery_pack.js?v=m30_01_black_ai"></script>
-<script src="./assets/js/glb_slot_loader.js?v=m30_15_human_rigged"></script>
+<script src="./assets/js/glb_slot_loader.js?v=m30_18_glb_props_lotus"></script>
 <script src="./assets/js/sync_duel.js?v=m30_04_sync"></script>
 <script>
 (()=>{'use strict';
@@ -1001,10 +1002,11 @@ function getActiveLodTier(){
 }
 const HUMAN_SKIN_DEFS={
   jiwoo:{id:'jiwoo',key:'star_human_jiwoo_skin_v1',url:'./assets/models/jiwoo_human_v2_rigged.glb',scale:1.04,emoji:'👧',label:'지우 (인간화)'},
+  jiwoo_lotus:{id:'jiwoo_lotus',key:'star_human_jiwoo_lotus_skin_v1',url:'./assets/models/jiwoo_human_lotus_v1.glb',scale:1.04,emoji:'🪷',label:'지우 (연꽃 스포츠웨어)'},
   seowoo:{id:'seowoo',key:'star_human_seowoo_skin_v1',url:'./assets/models/seowoo_human_v2_rigged.glb',scale:0.91,emoji:'🎀',label:'서우 (인간화)'},
   gat:{id:'gat',key:'star_human_gat_skin_v1',url:'./assets/models/suyeon_human_v2_rigged.glb',scale:1.23,emoji:'🖤',label:'"갓" (인간화)'}
 };
-const HUMAN_SKIN_IDS=['jiwoo','seowoo','gat'];
+const HUMAN_SKIN_IDS=['jiwoo','jiwoo_lotus','seowoo','gat'];
 function loadActiveHumanSkin(){
   for(const id of HUMAN_SKIN_IDS){
     if(originalGet(HUMAN_SKIN_DEFS[id].key)==='1')return id;
@@ -1019,6 +1021,7 @@ function getActiveHumanSkinDef(){
 function syncHumanSkinButtons(){
   const pairs=[
     ['jiwoo','adminJiwooSkinToggle','shopJiwooSkinBtn'],
+    ['jiwoo_lotus','adminJiwooLotusSkinToggle','shopJiwooLotusSkinBtn'],
     ['seowoo','adminSeowooSkinToggle','shopSeowooSkinBtn'],
     ['gat','adminGatSkinToggle','shopGatSkinBtn']
   ];
@@ -3155,10 +3158,27 @@ $('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal
 
 // Dedicated cosmetic anchors & scales for human trio skins (SD character coordinates untouched)
 const HUMAN_COSMETIC_ANCHORS={
-  gat:{headScale:0.72,backScale:0.78,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.15,wingsY:0.74,wingsZ:-0.26,wingsSpread:0.36,capeY:0.62,capeZ:-0.24,tailY:0.46,tailZ:-0.26,auraY:0.50,auraR:0.82,haloY:1.11,haloR:0.44},
-  jiwoo:{headScale:0.66,backScale:0.72,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.14,wingsY:0.74,wingsZ:-0.24,wingsSpread:0.34,capeY:0.62,capeZ:-0.22,tailY:0.46,tailZ:-0.24,auraY:0.50,auraR:0.74,haloY:1.11,haloR:0.40},
-  seowoo:{headScale:0.60,backScale:0.66,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.13,wingsY:0.74,wingsZ:-0.22,wingsSpread:0.32,capeY:0.62,capeZ:-0.20,tailY:0.46,tailZ:-0.22,auraY:0.50,auraR:0.68,haloY:1.11,haloR:0.36}
+  gat:{headScale:0.72,backScale:0.78,crownY:0.995,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.15,wingsY:0.74,wingsZ:-0.26,wingsSpread:0.36,capeY:0.62,capeZ:-0.24,tailY:0.46,tailZ:-0.26,auraY:0.50,auraR:0.82,haloY:1.11,haloR:0.44},
+  jiwoo:{headScale:0.66,backScale:0.72,crownY:0.995,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.14,wingsY:0.74,wingsZ:-0.24,wingsSpread:0.34,capeY:0.62,capeZ:-0.22,tailY:0.46,tailZ:-0.24,auraY:0.50,auraR:0.74,haloY:1.11,haloR:0.40},
+  jiwoo_lotus:{headScale:0.66,backScale:0.72,crownY:0.995,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.14,wingsY:0.74,wingsZ:-0.24,wingsSpread:0.34,capeY:0.62,capeZ:-0.22,tailY:0.46,tailZ:-0.24,auraY:0.50,auraR:0.74,haloY:1.11,haloR:0.40},
+  seowoo:{headScale:0.60,backScale:0.66,crownY:0.995,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.13,wingsY:0.74,wingsZ:-0.22,wingsSpread:0.32,capeY:0.62,capeZ:-0.20,tailY:0.46,tailZ:-0.22,auraY:0.50,auraR:0.68,haloY:1.11,haloR:0.36}
 };
+const PROP_GLB_URLS={
+  crown:'./assets/models/props/crown_quaternius.glb',
+  wings:'./assets/models/props/wings_fuchs.glb'
+};
+function equipExclusiveSlot(list,itemId){
+  const it=findShopItem(itemId);
+  let next=Array.isArray(list)?list.slice():[];
+  if(it&&it.slot==='head'){
+    next=next.filter(x=>{
+      const o=findShopItem(x);
+      return !(o&&o.slot==='head'&&String(x)!==String(itemId));
+    });
+  }
+  if(!hasCosmetic(next,itemId))next.push(itemId);
+  return next;
+}
 // Data-driven multi-equip 3D cosmetics renderer (synced with character yaw & extensible via shop.config.json)
 function renderEquippedCosmetics(px,t){
   if(!lastRenderUsedGlb)return;
@@ -3195,8 +3215,14 @@ function renderEquippedCosmetics(px,t){
     if(hAnc){
       const hs=hAnc.headScale,bs=hAnc.backScale;
       if(preset==='crown'){
-        hPart(SP,0,humanH*hAnc.crownY,0.01,.26*hs,.11*hs,.26*hs,col);
-        hPart(STAR,0,humanH*hAnc.crownY+0.14*hs,0.01,.15*hs,.15*hs,.13*hs,acc,t*2);
+        const crownM=mul(trans(px+(co.x||0)+(0.01)*sy,yBase+humanH*hAnc.crownY+bob,.5+(co.z||0)+(0.01)*cy),rotY(yaw));
+        const drewCrown=glbSlots&&glbSlots.renderProp(PROP_GLB_URLS.crown,crownM,proj,view,{targetWidth:0.50*hs,anchorMode:'bottom',tint:[1.06,1.02,0.95],emissive:[0.07,0.05,0.01]});
+        if(!drewCrown){
+          hPart(SP,0,humanH*hAnc.crownY,0.01,.26*hs,.11*hs,.26*hs,col);
+          hPart(STAR,0,humanH*hAnc.crownY+0.14*hs,0.01,.15*hs,.15*hs,.13*hs,acc,t*2);
+        }else{
+          gl.useProgram(prog);
+        }
       }else if(preset==='ribbon'){
         hPart(SP,-.18*hs,humanH*hAnc.ribbonY,0.05,.18*hs,.11*hs,.11*hs,col,0,.15);
         hPart(SP,.18*hs,humanH*hAnc.ribbonY,0.05,.18*hs,.11*hs,.11*hs,col,0,-.15);
@@ -3205,10 +3231,18 @@ function renderEquippedCosmetics(px,t){
         hPart(SP,0,humanH*hAnc.tiaraY,hAnc.tiaraZ,.30*hs,.07*hs,.09*hs,col);
         hPart(STAR,0,humanH*hAnc.tiaraY+0.09*hs,hAnc.tiaraZ+0.03,.12*hs,.12*hs,.08*hs,acc,t*1.4);
       }else if(preset==='wings'){
-        const flap=Math.sin(t*6)*0.07;
-        for(let side of [-1,1]){
-          hPart(SP,side*hAnc.wingsSpread,humanH*hAnc.wingsY,hAnc.wingsZ+flap*side,.30*bs,.42*bs,.07*bs,col,side*.34);
-          hPart(SP,side*(hAnc.wingsSpread*0.72),humanH*(hAnc.wingsY-0.07),hAnc.wingsZ-0.03-flap*side,.19*bs,.24*bs,.06*bs,acc,side*.24);
+        const wz=hAnc.wingsZ-0.06;
+        const flapY=Math.sin(t*5.5)*0.035;
+        const wingsM=mul(trans(px+(co.x||0)+wz*sy,yBase+humanH*(hAnc.wingsY+0.01)+bob+flapY,.5+(co.z||0)+wz*cy),mul(rotY(yaw),rotX(0.08)));
+        const drewWings=glbSlots&&glbSlots.renderProp(PROP_GLB_URLS.wings,wingsM,proj,view,{targetWidth:1.68*bs,anchorMode:'center',tint:[0.84,0.76,1.0],emissive:[0.16,0.12,0.24]});
+        if(!drewWings){
+          const flap=Math.sin(t*6)*0.07;
+          for(let side of [-1,1]){
+            hPart(SP,side*hAnc.wingsSpread,humanH*hAnc.wingsY,hAnc.wingsZ+flap*side,.30*bs,.42*bs,.07*bs,col,side*.34);
+            hPart(SP,side*(hAnc.wingsSpread*0.72),humanH*(hAnc.wingsY-0.07),hAnc.wingsZ-0.03-flap*side,.19*bs,.24*bs,.06*bs,acc,side*.24);
+          }
+        }else{
+          gl.useProgram(prog);
         }
       }else if(preset==='cloud_tail'){
         for(let j=0;j<3;j++){
@@ -3352,6 +3386,7 @@ function renderShop(){
         `<button class="shopMiniBtn ${activeChar===1?'active':''}" data-shop-char="1" type="button">🌸 루미</button>`+
         `<button class="shopMiniBtn ${activeChar===2?'active':''}" data-shop-char="2" type="button">🖤 "갓"</button>`+
         `<button class="shopMiniBtn ${activeHumanSkin==='jiwoo'?'active':''}" id="shopJiwooSkinBtn" type="button" aria-pressed="${activeHumanSkin==='jiwoo'}">👧 지우 (인간화) ${activeHumanSkin==='jiwoo'?'ON':'OFF'}</button>`+
+        `<button class="shopMiniBtn ${activeHumanSkin==='jiwoo_lotus'?'active':''}" id="shopJiwooLotusSkinBtn" type="button" aria-pressed="${activeHumanSkin==='jiwoo_lotus'}">🪷 지우 (연꽃 스포츠웨어) ${activeHumanSkin==='jiwoo_lotus'?'ON':'OFF'}</button>`+
         `<button class="shopMiniBtn ${activeHumanSkin==='seowoo'?'active':''}" id="shopSeowooSkinBtn" type="button" aria-pressed="${activeHumanSkin==='seowoo'}">🎀 서우 (인간화) ${activeHumanSkin==='seowoo'?'ON':'OFF'}</button>`+
         `<button class="shopMiniBtn ${activeHumanSkin==='gat'?'active':''}" id="shopGatSkinBtn" type="button" aria-pressed="${activeHumanSkin==='gat'}">🖤 "갓" (인간화) ${activeHumanSkin==='gat'?'ON':'OFF'}</button>`+
       `</div>`+
@@ -3409,7 +3444,7 @@ function renderShop(){
     setSelectedChar(+b.dataset.shopChar,true);
     renderShop();
   });
-  for(const [id,btnId] of [['jiwoo','shopJiwooSkinBtn'],['seowoo','shopSeowooSkinBtn'],['gat','shopGatSkinBtn']]){
+  for(const [id,btnId] of [['jiwoo','shopJiwooSkinBtn'],['jiwoo_lotus','shopJiwooLotusSkinBtn'],['seowoo','shopSeowooSkinBtn'],['gat','shopGatSkinBtn']]){
     if($(btnId))$(btnId).onclick=()=>{
       const nextOn=activeHumanSkin!==id;
       setHumanSkin(id,nextOn);
@@ -3439,7 +3474,7 @@ function renderShop(){
       }
       shards-=it.cost;
       owned.push(it.id);
-      if(!hasCosmetic(equipped,it.id))equipped.push(it.id);
+      equipped=equipExclusiveSlot(equipped,it.id);
       saveShopState();
       $('shards').textContent=shards;
       syncLobbyVisibility(false);
@@ -3449,7 +3484,7 @@ function renderShop(){
         equipped=equipped.filter(x=>String(x)!==String(it.id));
         toast(it.name+' 해제');
       }else{
-        equipped.push(it.id);
+        equipped=equipExclusiveSlot(equipped,it.id);
         toast(it.name+' 착용!');
       }
       saveShopState();
@@ -4125,13 +4160,13 @@ if($('duelGoCoopBtn'))$('duelGoCoopBtn').onclick=()=>{
 window.__STARLIGHT_SYNC__=syncMgr;
 window.__STARLIGHT_DUEL__=duelMgr;
 window.__STARLIGHT_PROBE__={
-  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0',shopState:{open:isShopOpen(),zoom:shopZoomMode,compareBefore:shopCompareBefore,dragYaw:+shopDragYaw.toFixed(3),angle:shopPreviewAngle,cam:shopLastCamInfo},jiwooSkinOn,activeHumanSkin,humanSkinScales:{gat:HUMAN_SKIN_DEFS.gat.scale,jiwoo:HUMAN_SKIN_DEFS.jiwoo.scale,seowoo:HUMAN_SKIN_DEFS.seowoo.scale},glbSlot:glbSlots?glbSlots.getSnapshot():null}),
+  getState:()=>({state,floor,score,shield,elapsed,invulnerableUntil,slowUntil,spinUntil,ttsOn,soloMode,bossStage:!!(course&&course.bossStage),courseSpeedMultiplier:course?course.courseSpeedMultiplier:1,speedMult:course?course.speedMult:1,runnerBaseSpeed:runnerGeneralBaseSpeed(getFloorState(floor).season.speedMult,!!(course&&course.bossStage)),coinScale:2,kstDate:getKstDateKey(),duelTickets:getProfile(activeChar).duelTickets,adminFixedSpeed,adminCoinRatio,adminDiffPreset,charSpeedMults:{...charSpeedMults},duelSession:{active:duelSession.active,mode:duelSession.mode,roomCode:duelSession.roomCode,role:duelSession.role,seed:duelSession.seed,ticketCommitted:duelSession.ticketCommitted,dbConfigured:!!getDuelDbBase()},syncMeta:syncMgr?syncMgr.getSyncMeta():{seeded:false,charCodes:{},boundCharKey:'',boundCode:'',lastSyncAt:0},camFx:{...camFx},camState:{...camState},atmoFx:{...atmoFx},vfxFx:{...vfxFx},activeTireCount,nightDataset:canvas.parentNode.dataset.night||'0',shopState:{open:isShopOpen(),zoom:shopZoomMode,compareBefore:shopCompareBefore,dragYaw:+shopDragYaw.toFixed(3),angle:shopPreviewAngle,cam:shopLastCamInfo},jiwooSkinOn,activeHumanSkin,equippedCosmetics:equipped.slice(),humanSkinScales:{gat:HUMAN_SKIN_DEFS.gat.scale,jiwoo:HUMAN_SKIN_DEFS.jiwoo.scale,jiwoo_lotus:HUMAN_SKIN_DEFS.jiwoo_lotus.scale,seowoo:HUMAN_SKIN_DEFS.seowoo.scale},glbSlot:glbSlots?glbSlots.getSnapshot():null}),
   setCamFx:(patch)=>setCamFx(patch),
   setAtmoFx:(patch)=>setAtmoFx(patch),
   setVfxFx:(patch)=>setVfxFx(patch),
   setJiwooSkin:(on)=>setJiwooSkin(on),
   setHumanSkin:(id,on)=>setHumanSkin(id,on),
-  setEquippedForTest:(ids)=>{owned=normalizeIdList([...owned,...(ids||[])]);equipped=normalizeIdList(ids||[]);if(isShopOpen())renderShop();world(idleAnimClock||0);},
+  setEquippedForTest:(ids)=>{owned=normalizeIdList([...owned,...(ids||[])]);let next=[];for(const id of normalizeIdList(ids||[]))next=equipExclusiveSlot(next,id);equipped=next;if(isShopOpen())renderShop();world(idleAnimClock||0);},
   openAdmin:()=>adminOpen(),
   openShop:()=>openShopDrawer(),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;if(v.boost!=null)boost=v.boost;if(v.playerX!=null)playerX=v.playerX;if(v.joySteer!=null)joySteer=v.joySteer;if(v.jumpT!=null)jumpT=v.jumpT;hud();},
@@ -4174,7 +4209,7 @@ if($('vfxToggleParticles'))$('vfxToggleParticles').onclick=()=>{setVfxFx({tirePa
 if($('vfxToggleSpeedLines'))$('vfxToggleSpeedLines').onclick=()=>{setVfxFx({speedLines:!vfxFx.speedLines});toast(`⚡ 스피드 라인 ${vfxFx.speedLines?'ON':'OFF'}`);};
 if($('vfxToggleMotionBlur'))$('vfxToggleMotionBlur').onclick=()=>{setVfxFx({bgMotionBlur:!vfxFx.bgMotionBlur});toast(`🌀 배경 모션블러 ${vfxFx.bgMotionBlur?'ON':'OFF'}`);};
 syncHumanSkinButtons();
-for(const [id,btnId] of [['jiwoo','adminJiwooSkinToggle'],['seowoo','adminSeowooSkinToggle'],['gat','adminGatSkinToggle']]){
+for(const [id,btnId] of [['jiwoo','adminJiwooSkinToggle'],['jiwoo_lotus','adminJiwooLotusSkinToggle'],['seowoo','adminSeowooSkinToggle'],['gat','adminGatSkinToggle']]){
   if($(btnId))$(btnId).onclick=()=>{
     const nextOn=activeHumanSkin!==id;
     setHumanSkin(id,nextOn);

@@ -182,7 +182,7 @@ canvas{width:100%;height:100%;display:block}
 .shopTabBtn{cursor:pointer;border:1px solid #ffffff30;border-radius:999px;padding:6px 11px;background:#ffffff12;color:#e4eaff;font-size:11px;font-weight:900;transition:all .12s}
 .shopTabBtn.active{background:linear-gradient(180deg,#ffea92,#f3a749);color:#42233c;border-color:#fff6c2}
 .shopScroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
-@media(orientation:portrait){
+@media(orientation:portrait) and (min-width:641px){
   .shopShell{flex-direction:column;gap:8px;width:100%}
   .shopPreviewStage{flex:0 0 44%;min-height:220px;width:100%;border-radius:22px;padding:8px}
   #shop.sideShop .card{flex:1 1 56%;width:100%;padding:10px 12px;border-radius:22px;gap:6px}
@@ -191,10 +191,32 @@ canvas{width:100%;height:100%;display:block}
   .shopStageBtn,#shopClose{min-height:48px;padding:8px 14px;font-size:12px}
   .shopItemCard [data-buy-id]{min-height:48px;padding:10px 12px!important;font-size:12px!important}
 }
-@media(max-width:460px){
-  .shopSummaryBar{padding:5px 8px;font-size:11px;gap:4px}
-  .shopPreviewBar{padding:4px 6px;gap:4px}
-  .shopMiniBtn,.shopTabBtn{padding:5px 8px;font-size:10.5px}
+@media(max-width:640px){
+  #shop.sideShop{padding:calc(var(--hud-h,48px) + 4px) max(5px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+  .shopShell{flex-direction:row;gap:6px;width:100%;height:min(92dvh,calc(100dvh - var(--hud-h,48px) - 10px))}
+  .shopPreviewStage{flex:0 0 42%;width:42%;min-height:0;border-radius:18px;padding:6px}
+  .shopStageHint{font-size:9.5px;padding:3px 7px}
+  .shopCompareBanner{font-size:9.5px;padding:3px 7px}
+  .shopStageControls{flex-direction:column;gap:5px;width:100%}
+  .shopStageBtn{width:100%;justify-content:center;min-height:44px;padding:6px 6px;font-size:10px}
+  #shop.sideShop .card{flex:1 1 58%;width:58%;padding:8px;border-radius:18px;gap:5px}
+  #shop.sideShop .card h1{font-size:14px;white-space:nowrap}
+  #shopCloseTop{min-height:32px;padding:4px 8px;font-size:10.5px}
+  .shopSummaryBar{padding:4px 6px;font-size:10px;gap:4px}
+  .shopSummaryBar .shopMiniBtn{padding:3px 6px;font-size:9.5px;min-height:28px}
+  .shopPreviewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 5px;gap:4px;-webkit-overflow-scrolling:touch}
+  .shopPreviewBar::-webkit-scrollbar,.shopTabs::-webkit-scrollbar{display:none}
+  .shopPreviewGroup{flex-wrap:nowrap;flex-shrink:0;gap:4px}
+  .shopTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;-webkit-overflow-scrolling:touch}
+  .shopMiniBtn,.shopTabBtn{flex-shrink:0;white-space:nowrap;padding:4px 8px;font-size:10px;min-height:32px}
+  .shopGrid{grid-template-columns:1fr!important;gap:6px}
+  .shopItemCard{padding:7px 8px;gap:4px;border-radius:12px}
+  .shopItemTop{font-size:11.5px}
+  .shopItemMeta{font-size:10px;line-height:1.25}
+  .shopItemCard [data-buy-id]{min-height:44px;padding:6px 8px!important;font-size:11px!important}
+  .shopFooterRow{gap:4px;padding-top:2px;flex-shrink:0}
+  #shopSaveHint{font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #shopClose{min-height:44px;padding:6px 12px!important;font-size:11.5px!important;flex-shrink:0}
 }
 .charPickRow{display:flex;gap:10px;justify-content:center;margin:10px 0}
 .charPickBtn{flex:1;max-width:220px;cursor:pointer;border-radius:20px;padding:12px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;text-align:center;transition:all .15s}
@@ -249,9 +271,9 @@ canvas{width:100%;height:100%;display:block}
 .mapMilestones span.here{color:#ffe485;font-weight:1000;text-decoration:underline}
 .mapSummitTag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;color:#ffe8a2;background:#ffffff1a;border-radius:999px;padding:3px 10px;margin-bottom:4px}
 @media(max-width:760px) and (min-height:521px){
-  .hud{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:4px;padding:5px 8px}
-  .hud .logo{font-size:12px;white-space:nowrap}
-  .hud .stats{justify-content:flex-end;gap:3px;flex-wrap:nowrap}
+  .hud{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:4px;padding:5px 8px;overflow:hidden}
+  .hud .logo{font-size:11.5px;white-space:nowrap;flex-shrink:0}
+  .hud .stats{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:3px;flex-wrap:nowrap;overflow-x:auto}
   .pill{padding:3px 6px;font-size:10px}
   .hud button{padding:4px 6px!important;font-size:11px!important}
   body.lobby-mode #goal,body.lobby-mode #courseName,body.lobby-mode #season,body.lobby-mode .raceOnlyPill{display:none!important}
@@ -266,7 +288,10 @@ canvas{width:100%;height:100%;display:block}
   .dockBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .joy,.jump{width:94px;height:94px;font-size:15px}
   #pauseOpen{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 106px)}
-  .shopGrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .hud .logo{font-size:11px;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+  body.lobby-mode #floor{display:none!important}
 }
 @media(min-width:761px) and (max-width:1024px){
   .hud{padding:6px 10px;gap:5px}
@@ -1778,9 +1803,11 @@ function world(t){
       const sr=stageEl?stageEl.getBoundingClientRect():null;
       const stageW=(sr&&sr.width>40)?sr.width:(isPortrait?cw:cw*0.52);
       const stageH=(sr&&sr.height>40)?sr.height:(isPortrait?ch*0.44:ch*0.90);
-      const usableH=Math.max(120,stageH-66);
-      const stageCx=(sr&&sr.width>40)?(sr.left+sr.width*0.5):(isPortrait?cw*0.5:cw*0.27);
-      const stageCy=(sr&&sr.height>40)?(sr.top+usableH*0.52):(isPortrait?ch*0.20:ch*0.48);
+      const isSideSplit=stageW<cw*0.72;
+      const ctrlReserve=isSideSplit?(cw<=640?106:62):66;
+      const usableH=Math.max(120,stageH-ctrlReserve);
+      const stageCx=(sr&&sr.width>40)?(sr.left+sr.width*0.5):(isSideSplit?cw*0.24:cw*0.5);
+      const stageCy=(sr&&sr.height>40)?(sr.top+usableH*0.50+(isSideSplit?14:0)):(isSideSplit?ch*0.48:ch*0.20);
       const stageHFrac=Math.max(0.24,Math.min(0.92,usableH/ch));
       const stageWFrac=Math.max(0.28,Math.min(0.95,stageW/cw));
       // Bounding-box auto framing (feet y=0 to crown/hat top, ~10% top/bottom margin across all 3 human heights)
@@ -1789,14 +1816,14 @@ function world(t){
       const baseCharScale=hDef?hDef.scale:(mount.characterScale||1);
       const charScale=baseCharScale*extScale;
       const charH=2.55*charScale;
-      const charW=1.40*charScale;
+      const charW=1.35*charScale;
       const isUpper=shopZoomMode==='upper';
       const fitH=isUpper?(charH*0.52):charH;
       const fitW=isUpper?(charW*0.68):charW;
       const distY=((fitH/(0.80*stageHFrac))*0.5)/Math.tan(fovY*0.5);
-      const distX=((fitW/(0.76*stageWFrac))*0.5)/Math.tan(fovX*0.5);
+      const distX=((fitW/(0.78*stageWFrac))*0.5)/Math.tan(fovX*0.5);
       const scaleRatio=Math.max(1,baseCharScale/1.04);
-      const minDist=isUpper?(2.3*scaleRatio):(isPortrait?(4.35*scaleRatio):(3.1*scaleRatio));
+      const minDist=isUpper?(2.3*scaleRatio):(!isSideSplit?(4.35*scaleRatio):(3.1*scaleRatio));
       const dist=Math.max(minDist,Math.min(11.5,Math.max(distY,distX)));
       const halfVisH=dist*Math.tan(fovY*0.5);
       const halfVisW=halfVisH*aspect;
@@ -1806,9 +1833,9 @@ function world(t){
       const camX=focusX-ndcOffX*halfVisW;
       const targetY=charCenterY-ndcOffY*halfVisH;
       // Keep camera safely above the ground plane (y=-0.65) even in portrait top-stage framing
-      const camY=Math.max(isUpper?1.55:1.65,targetY+(isUpper?0.12:0.28));
+      const camY=Math.max(isUpper?1.55:1.65,targetY+(isUpper?0.12:0.24));
       const camZ=0.5+dist;
-      shopLastCamInfo={camZ:+camZ.toFixed(2),camY:+camY.toFixed(2),targetY:+targetY.toFixed(2),stageW:Math.round(stageW),stageH:Math.round(stageH),aspect:+aspect.toFixed(2)};
+      shopLastCamInfo={camZ:+camZ.toFixed(2),camY:+camY.toFixed(2),targetY:+targetY.toFixed(2),stageW:Math.round(stageW),stageH:Math.round(stageH),aspect:+aspect.toFixed(2),sideSplit:isSideSplit};
       view=look([camX,camY,camZ],[camX,targetY,0.5]);
     }else{
       let camX=focusX+Math.sin(t*0.55)*0.42;
@@ -3105,6 +3132,12 @@ $('dockTower').onclick=openTowerModal;
 if($('introClose'))$('introClose').onclick=closeTowerModal;
 $('intro').addEventListener('click',e=>{if(e.target===$('intro'))closeTowerModal();});
 
+// Dedicated cosmetic anchors & scales for human trio skins (SD character coordinates untouched)
+const HUMAN_COSMETIC_ANCHORS={
+  gat:{headScale:0.72,backScale:0.78,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.15,wingsY:0.74,wingsZ:-0.26,wingsSpread:0.36,capeY:0.62,capeZ:-0.24,tailY:0.46,tailZ:-0.26,auraY:0.50,auraR:0.82,haloY:1.11,haloR:0.44},
+  jiwoo:{headScale:0.66,backScale:0.72,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.14,wingsY:0.74,wingsZ:-0.24,wingsSpread:0.34,capeY:0.62,capeZ:-0.22,tailY:0.46,tailZ:-0.24,auraY:0.50,auraR:0.74,haloY:1.11,haloR:0.40},
+  seowoo:{headScale:0.60,backScale:0.66,crownY:1.025,ribbonY:1.005,tiaraY:0.985,tiaraZ:0.13,wingsY:0.74,wingsZ:-0.22,wingsSpread:0.32,capeY:0.62,capeZ:-0.20,tailY:0.46,tailZ:-0.22,auraY:0.50,auraR:0.68,haloY:1.11,haloR:0.36}
+};
 // Data-driven multi-equip 3D cosmetics renderer (synced with character yaw & extensible via shop.config.json)
 function renderEquippedCosmetics(px,t){
   if(!lastRenderUsedGlb)return;
@@ -3118,9 +3151,17 @@ function renderEquippedCosmetics(px,t){
   const cs=mount.characterScale||1;
   const yBase=(mount.groundY||0)+(co.y||0)+(mount.cosmeticYOffset||0);
   const bob=jumpT>0?Math.sin(jumpT*Math.PI)*1.42:Math.sin(t*3.5)*0.04;
+  const hDef=getActiveHumanSkinDef();
+  const hAnc=hDef&&HUMAN_COSMETIC_ANCHORS[hDef.id]?HUMAN_COSMETIC_ANCHORS[hDef.id]:null;
+  const extScale=((GAME_CFG&&GAME_CFG.models&&Number(GAME_CFG.models.externalScale))||1.08);
+  const humanH=hDef?(1.899*hDef.scale*extScale):0;
   const cPart=(mesh,lx,ly,lz,sx,syz,sz,col,lry=0,lrx=0)=>{
     const rx=lx*cs+(co.x||0),rz=lz*cs+(co.z||0);
     part(mesh,px+rx*cy+rz*sy,yBase+ly*cs+bob,.5-rx*sy+rz*cy,sx*cs,syz*cs,sz*cs,col,yaw+lry,lrx);
+  };
+  const hPart=(mesh,lx,wy,lz,sx,syz,sz,col,lry=0,lrx=0)=>{
+    const rx=lx+(co.x||0),rz=lz+(co.z||0);
+    part(mesh,px+rx*cy+rz*sy,yBase+wy+bob,.5-rx*sy+rz*cy,sx,syz,sz,col,yaw+lry,lrx);
   };
   let extraHead=0,extraBack=0,extraTrail=0,extraAura=0;
   for(const id of activeEq){
@@ -3130,6 +3171,69 @@ function renderEquippedCosmetics(px,t){
     const preset=vis.preset||it.slot||'aura';
     const col=Array.isArray(vis.color)?vis.color:[1,.84,.24];
     const acc=Array.isArray(vis.accent)?vis.accent:[1,.96,.65];
+    if(hAnc){
+      const hs=hAnc.headScale,bs=hAnc.backScale;
+      if(preset==='crown'){
+        hPart(SP,0,humanH*hAnc.crownY,0.01,.26*hs,.11*hs,.26*hs,col);
+        hPart(STAR,0,humanH*hAnc.crownY+0.14*hs,0.01,.15*hs,.15*hs,.13*hs,acc,t*2);
+      }else if(preset==='ribbon'){
+        hPart(SP,-.18*hs,humanH*hAnc.ribbonY,0.05,.18*hs,.11*hs,.11*hs,col,0,.15);
+        hPart(SP,.18*hs,humanH*hAnc.ribbonY,0.05,.18*hs,.11*hs,.11*hs,col,0,-.15);
+        hPart(SP,0,humanH*hAnc.ribbonY+0.01,0.08,.10*hs,.10*hs,.10*hs,acc);
+      }else if(preset==='tiara'){
+        hPart(SP,0,humanH*hAnc.tiaraY,hAnc.tiaraZ,.30*hs,.07*hs,.09*hs,col);
+        hPart(STAR,0,humanH*hAnc.tiaraY+0.09*hs,hAnc.tiaraZ+0.03,.12*hs,.12*hs,.08*hs,acc,t*1.4);
+      }else if(preset==='wings'){
+        const flap=Math.sin(t*6)*0.07;
+        for(let side of [-1,1]){
+          hPart(SP,side*hAnc.wingsSpread,humanH*hAnc.wingsY,hAnc.wingsZ+flap*side,.30*bs,.42*bs,.07*bs,col,side*.34);
+          hPart(SP,side*(hAnc.wingsSpread*0.72),humanH*(hAnc.wingsY-0.07),hAnc.wingsZ-0.03-flap*side,.19*bs,.24*bs,.06*bs,acc,side*.24);
+        }
+      }else if(preset==='cloud_tail'){
+        for(let j=0;j<3;j++){
+          hPart(SP,(j-1)*0.15*bs,humanH*hAnc.tailY+Math.abs(j-1)*0.04,hAnc.tailZ,.17*bs,.16*bs,.17*bs,j===1?acc:col);
+        }
+      }else if(preset==='star_cape'){
+        hPart(BOX,0,humanH*hAnc.capeY,hAnc.capeZ,.50*bs,.64*bs,.06*bs,col,0,.18+Math.sin(t*4)*.04);
+        hPart(STAR,0,humanH*(hAnc.capeY+0.04),hAnc.capeZ-0.05,.13*bs,.13*bs,.05*bs,acc,t*1.2);
+      }else if(preset==='rainbow_trail'){
+        const rb=[[1,.42,.64],[1,.82,.32],[.35,.92,.82],[.62,.68,1]];
+        for(let i=0;i<6;i++){
+          hPart(SP,Math.sin(i+t*5)*.22,.06-bob,-.34-i*.24,.10,.04,.10,rb[i%rb.length]);
+        }
+      }else if(preset==='stardust_trail'){
+        for(let i=0;i<6;i++){
+          const ph=(t*2.4+i/6)%1;
+          hPart(STAR,Math.cos(i*2.1+t*4)*.26,.12+Math.sin(ph*Math.PI)*.18-bob,-.30-i*.22,.08,.08,.08,i%2?acc:col,t*4+i);
+        }
+      }else if(preset==='galaxy_aura'){
+        for(let i=0;i<8;i++){
+          const a=i*.785+t*1.6;
+          part(STAR,px+Math.cos(a)*hAnc.auraR,yBase+humanH*hAnc.auraY+bob+Math.sin(t*2+i)*.12,.5+Math.sin(a)*hAnc.auraR,.065,.065,.065,i%2?acc:col,t*3);
+        }
+      }else if(preset==='aurora_halo'){
+        for(let i=0;i<10;i++){
+          const a=i*(Math.PI*2/10)-t*1.9;
+          part(SP,px+Math.cos(a)*hAnc.haloR,yBase+humanH*hAnc.haloY+bob+Math.sin(t*2.5+i)*.04,.5+Math.sin(a)*hAnc.haloR,.06,.045,.06,i%2?acc:col);
+        }
+      }else if(it.slot==='head'){
+        hPart(STAR,0,humanH*hAnc.crownY+extraHead*.12,0,.12*hs,.12*hs,.12*hs,col,t*2);
+        extraHead++;
+      }else if(it.slot==='back'){
+        hPart(SP,0,humanH*hAnc.wingsY+extraBack*.12,hAnc.wingsZ,.22*bs,.22*bs,.12*bs,col);
+        extraBack++;
+      }else if(it.slot==='trail'){
+        for(let i=0;i<5;i++)hPart(SP,Math.sin(i+t*4)*.22,.06+extraTrail*.05-bob,-.32-i*.22,.09,.04,.09,col);
+        extraTrail++;
+      }else{
+        for(let i=0;i<6;i++){
+          const a=i*(Math.PI/3)+t*1.8+extraAura;
+          part(STAR,px+Math.cos(a)*hAnc.auraR,yBase+humanH*hAnc.auraY+bob,.5+Math.sin(a)*hAnc.auraR,.06,.06,.06,col,t*2.5);
+        }
+        extraAura++;
+      }
+      continue;
+    }
     if(preset==='crown'){
       cPart(SP,0,2.46,0,.32,.14,.32,col);
       cPart(STAR,0,2.67,0,.18,.18,.16,acc,t*2);
@@ -4006,6 +4110,7 @@ window.__STARLIGHT_PROBE__={
   setVfxFx:(patch)=>setVfxFx(patch),
   setJiwooSkin:(on)=>setJiwooSkin(on),
   setHumanSkin:(id,on)=>setHumanSkin(id,on),
+  setEquippedForTest:(ids)=>{owned=normalizeIdList([...owned,...(ids||[])]);equipped=normalizeIdList(ids||[]);if(isShopOpen())renderShop();world(idleAnimClock||0);},
   openAdmin:()=>adminOpen(),
   openShop:()=>openShopDrawer(),
   setTestVars:(v)=>{if(v.score!=null)score=v.score;if(v.shield!=null)shield=v.shield;if(v.invulnerableUntil!=null)invulnerableUntil=v.invulnerableUntil;if(v.elapsed!=null)elapsed=v.elapsed;if(v.ttsOn!=null)ttsOn=v.ttsOn;if(v.boost!=null)boost=v.boost;if(v.playerX!=null)playerX=v.playerX;if(v.joySteer!=null)joySteer=v.joySteer;if(v.jumpT!=null)jumpT=v.jumpT;hud();},

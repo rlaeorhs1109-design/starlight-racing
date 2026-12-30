@@ -473,6 +473,9 @@
         requestSeq: this.requestSeq,
         activeUrl: this.activeUrl,
         activeMeta: this.activeMeta ? { ...this.activeMeta } : null,
+        autoGroundY: this.activeAsset ? +Number(this.activeAsset.autoGroundY || 0).toFixed(4) : 0,
+        height: this.activeAsset ? +Number(this.activeAsset.height || 0).toFixed(4) : 0,
+        hasAnimations: !!(this.activeAsset && this.activeAsset.animations && this.activeAsset.animations.length > 0),
         status: this.activeStatus,
         error: this.activeError,
         hasAsset: !!(this.activeAsset && !this.activeAsset.disposed),
@@ -825,6 +828,34 @@
         m4Identity(lift);
         lift[13] = asset.autoGroundY;
         m4Mul(this._mTmp, rootM, lift);
+        rootM.set(this._mTmp);
+      }
+
+      // Procedural bounce/lean fallback for static meshes (0 animations; auto-disabled when rigged animations exist)
+      if (!asset.animations.length) {
+        let bobY = 0, pitchX = 0, rollZ = 0;
+        if (clipName === 'RunCycle' || clipName === 'KickboardRide' || clipName === 'BicycleRide' || clipName === 'KartDrive') {
+          bobY = Math.abs(Math.sin(timeSec * 9.5)) * 0.085;
+          pitchX = -0.075;
+          rollZ = Math.sin(timeSec * 9.5) * 0.06;
+        } else if (clipName === 'Jump') {
+          pitchX = 0.09;
+        } else if (clipName === 'Victory' || clipName === 'GoalCeremony') {
+          bobY = Math.abs(Math.sin(timeSec * 6.5)) * 0.13;
+          rollZ = Math.sin(timeSec * 6.5) * 0.05;
+        } else {
+          bobY = Math.sin(timeSec * 2.4) * 0.022;
+          rollZ = Math.sin(timeSec * 1.4) * 0.018;
+        }
+        const cx = Math.cos(pitchX), sx = Math.sin(pitchX);
+        const cz = Math.cos(rollZ), sz = Math.sin(rollZ);
+        const proc = new Float32Array([
+          cz, sz * cx, sz * sx, 0,
+          -sz, cz * cx, cz * sx, 0,
+          0, -sx, cx, 0,
+          0, bobY, 0, 1
+        ]);
+        m4Mul(this._mTmp, rootM, proc);
         rootM.set(this._mTmp);
       }
 

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'starlight-racing-';
-const CACHE_NAME = CACHE_PREFIX + 'master30_14_shop_a_grid';
+const CACHE_NAME = CACHE_PREFIX + 'master30_15_human_rigged';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const PRECACHE_URLS = [
   './config/shop.config.json?v=m30_01_black_ai',
   './config/config.fallback.js?v=m30_01_black_ai',
   './assets/data/scenery_pack.js?v=m30_01_black_ai',
-  './assets/js/glb_slot_loader.js?v=m30_11_jiwoo',
+  './assets/js/glb_slot_loader.js?v=m30_15_human_rigged',
   './assets/js/sync_duel.js?v=m30_04_sync',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

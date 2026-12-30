@@ -4,15 +4,14 @@
   // Self-contained glTF 2.0 (.glb) WebGL 1.0 skinned & textured renderer
   // Designed for STARLIGHT RACING external Blender GLB replacement slots (zero external CDN dependencies).
 
-  const MAX_BONES = 28;
-
-  const GLB_SKIN_VS = `
+  function buildSkinVs(maxBones) {
+    return `
     attribute vec3 aPos;
     attribute vec3 aNorm;
     attribute vec2 aUv;
     attribute vec4 aJoints;
     attribute vec4 aWeights;
-    uniform mat4 uBones[${MAX_BONES}];
+    uniform mat4 uBones[${maxBones}];
     uniform mat4 uModel;
     uniform mat4 uViewProj;
     varying vec3 vN;
@@ -32,6 +31,7 @@
       gl_Position = uViewProj * w;
     }
   `;
+  }
 
   const GLB_STATIC_VS = `
     attribute vec3 aPos;
@@ -231,7 +231,9 @@
     constructor(gl) {
       this.gl = gl;
       this.uintExt = gl.getExtension('OES_element_index_uint');
-      this.skinProg = createProgram(gl, GLB_SKIN_VS, GLB_FS);
+      const maxVec4 = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 256;
+      this.maxBones = Math.max(28, Math.min(56, Math.floor((maxVec4 - 16) / 4)));
+      this.skinProg = createProgram(gl, buildSkinVs(this.maxBones), GLB_FS);
       this.staticProg = createProgram(gl, GLB_STATIC_VS, GLB_FS);
       this.skinLoc = {
         aPos: gl.getAttribLocation(this.skinProg, 'aPos'),
@@ -284,7 +286,7 @@
       this._vp = new Float32Array(16);
       this._mTmp = new Float32Array(16);
       this._invRoot = new Float32Array(16);
-      this._boneBuf = new Float32Array(MAX_BONES * 16);
+      this._boneBuf = new Float32Array(this.maxBones * 16);
       this._qA = new Float32Array(4);
       this._qB = new Float32Array(4);
       this._qOut = new Float32Array(4);
@@ -476,6 +478,7 @@
         autoGroundY: this.activeAsset ? +Number(this.activeAsset.autoGroundY || 0).toFixed(4) : 0,
         height: this.activeAsset ? +Number(this.activeAsset.height || 0).toFixed(4) : 0,
         hasAnimations: !!(this.activeAsset && this.activeAsset.animations && this.activeAsset.animations.length > 0),
+        hipsDriftZ: this.activeAsset ? +Number(this.activeAsset.hipsDriftZ || 0).toFixed(4) : 0,
         status: this.activeStatus,
         error: this.activeError,
         hasAsset: !!(this.activeAsset && !this.activeAsset.disposed),
@@ -601,6 +604,9 @@
           return {
             skinned,
             vCount,
+            _cpuPos: skinned ? pos : null,
+            _cpuJoints: skinned ? joints : null,
+            _cpuWeights: skinned ? weights : null,
             posBuf: makeBuf(pos),
             normBuf: makeBuf(norm),
             uvBuf: makeBuf(uv),
@@ -681,25 +687,133 @@
         animByName,
         autoGroundY: 0,
         height: 1.9,
+        hipsNodeIdx: -1,
+        hipsBaseWorldZ: 0,
+        hipsDriftZ: 0,
         _pendingBlobUrls: pendingBlobUrls,
         _pendingImages: pendingImages
       });
 
-      // Compute frame-0 world-space minY across all mesh nodes so feet/wheels land cleanly on y = 0
+      // Compute initial rest hierarchy to inspect Hips parent world orientation
       const uUp = (url || '').toUpperCase();
       const initClip = uUp.includes('SCOOTER') ? 'KickboardRide' : uUp.includes('BIKE') ? 'BicycleRide' : uUp.includes('KART') ? 'KartDrive' : 'Idle';
       this._evaluatePose(asset, 0, initClip);
+
+      // In-Place Hips lock: freeze horizontal (world X & Z) root drift on Mixamo/locomotion Hips tracks while keeping vertical bounce
+      for (const anim of animations) {
+        const isMixamoAnim = /mixamo/i.test(anim.name || '');
+        for (const ch of anim.channels) {
+          if (ch.path !== 'translation') continue;
+          const node = nodes[ch.node];
+          if (!node || !/hips/i.test(node.name || '')) continue;
+          if (asset.hipsNodeIdx < 0) asset.hipsNodeIdx = ch.node;
+          const isMixamoNode = isMixamoAnim || /mixamorig/i.test(node.name || '');
+          // Determine which local axis maps to world Y (vertical bounce) via parent world matrix
+          const pw = node.parent >= 0 ? nodes[node.parent].world : null;
+          let upAxis = 1;
+          let parentScale = 1;
+          if (pw) {
+            let bestDot = -1;
+            for (let axis = 0; axis < 3; axis++) {
+              const cx = pw[axis * 4], cy = pw[axis * 4 + 1], cz = pw[axis * 4 + 2];
+              const len = Math.hypot(cx, cy, cz) || 1;
+              if (axis === 0) parentScale = len;
+              const yAlign = Math.abs(cy) / len;
+              if (yAlign > bestDot) { bestDot = yAlign; upAxis = axis; }
+            }
+          }
+          const isCubic = ch.interp === 'CUBICSPLINE';
+          const stride = isCubic ? 9 : 3;
+          const off = isCubic ? 3 : 0;
+          const vals = ch.values;
+          const nKeys = Math.floor(vals.length / stride);
+          if (nKeys < 2) continue;
+          let maxHorizSpan = 0;
+          for (let axis = 0; axis < 3; axis++) {
+            if (axis === upAxis) continue;
+            let lo = Infinity, hi = -Infinity;
+            for (let k = 0; k < nKeys; k++) {
+              const v = vals[k * stride + off + axis];
+              if (v < lo) lo = v;
+              if (v > hi) hi = v;
+            }
+            const worldSpan = (hi - lo) * parentScale;
+            if (worldSpan > maxHorizSpan) maxHorizSpan = worldSpan;
+          }
+          if (isMixamoNode || maxHorizSpan > 0.25) {
+            const fixed = new Float32Array(vals);
+            const f0 = [vals[off], vals[off + 1], vals[off + 2]];
+            for (let k = 0; k < nKeys; k++) {
+              for (let axis = 0; axis < 3; axis++) {
+                if (axis === upAxis) continue;
+                fixed[k * stride + off + axis] = f0[axis];
+                if (isCubic) {
+                  fixed[k * stride + axis] = 0;
+                  fixed[k * stride + 6 + axis] = 0;
+                }
+              }
+            }
+            ch.values = fixed;
+          }
+        }
+      }
+
+      // Re-evaluate frame 0 after In-Place lock and compute animated/skinned world-space minY & height
+      this._evaluatePose(asset, 0, initClip);
+      if (asset.hipsNodeIdx >= 0) {
+        asset.hipsBaseWorldZ = nodes[asset.hipsNodeIdx].world[14];
+        asset.hipsDriftZ = 0;
+      }
       let minY = Infinity, maxY = -Infinity;
       for (const n of nodes) {
         if (n.mesh < 0) continue;
         const mesh = meshes[n.mesh];
-        const ty = n.world[13];
-        const sy = Math.hypot(n.world[4], n.world[5], n.world[6]) || 1;
         for (const p of mesh.prims) {
-          const lo = ty + p.minY * sy;
-          const hi = ty + p.maxY * sy;
-          if (lo < minY) minY = lo;
-          if (hi > maxY) maxY = hi;
+          if (p.skinned && n.skin >= 0 && p._cpuPos && p._cpuJoints && p._cpuWeights) {
+            const skin = skins[n.skin];
+            const jCount = skin.joints.length;
+            const jMats = new Array(jCount);
+            for (let j = 0; j < jCount; j++) {
+              const jNode = nodes[skin.joints[j]];
+              const jm = new Float32Array(16);
+              if (skin.ibm) {
+                m4Mul(jm, jNode.world, skin.ibm.subarray(j * 16, (j + 1) * 16));
+              } else {
+                jm.set(jNode.world);
+              }
+              jMats[j] = jm;
+            }
+            const step = Math.max(1, Math.floor(p.vCount / 8000));
+            const pos = p._cpuPos, jts = p._cpuJoints, wts = p._cpuWeights;
+            for (let i = 0; i < p.vCount; i += step) {
+              const vx = pos[i * 3], vy = pos[i * 3 + 1], vz = pos[i * 3 + 2];
+              let wy = 0, wSum = 0;
+              for (let k = 0; k < 4; k++) {
+                const w = wts[i * 4 + k];
+                if (w <= 1e-6) continue;
+                const ji = Math.min(jCount - 1, Math.max(0, Math.round(jts[i * 4 + k])));
+                const m = jMats[ji];
+                wy += w * (m[1] * vx + m[5] * vy + m[9] * vz + m[13]);
+                wSum += w;
+              }
+              if (wSum > 0.01) {
+                wy /= wSum;
+                if (wy < minY) minY = wy;
+                if (wy > maxY) maxY = wy;
+              }
+            }
+          } else {
+            const ty = n.world[13];
+            const sy = Math.hypot(n.world[4], n.world[5], n.world[6]) || 1;
+            const lo = ty + p.minY * sy;
+            const hi = ty + p.maxY * sy;
+            if (lo < minY) minY = lo;
+            if (hi > maxY) maxY = hi;
+          }
+          // Release temporary CPU arrays after bounding-box computation
+          p._cpuPos = null;
+          p._cpuJoints = null;
+          p._cpuWeights = null;
         }
       }
       if (Number.isFinite(minY)) {
@@ -808,6 +922,9 @@
         for (const ch of n.children) updateNode(ch, n.world);
       };
       for (const r of asset.roots) updateNode(r, null);
+      if (asset.hipsNodeIdx >= 0 && asset.nodes[asset.hipsNodeIdx]) {
+        asset.hipsDriftZ = Math.abs(asset.nodes[asset.hipsNodeIdx].world[14] - asset.hipsBaseWorldZ);
+      }
     }
 
     render(url, rootModelArr, projArr, viewArr, timeSec, clipName, autoGround, meta = null) {
@@ -872,7 +989,7 @@
         for (const p of mesh.prims) {
           if (p.skinned && n.skin >= 0) {
             const skin = asset.skins[n.skin];
-            const jointCount = Math.min(skin.joints.length, MAX_BONES);
+            const jointCount = Math.min(skin.joints.length, this.maxBones);
             m4Invert(this._invRoot, n.world);
             for (let j = 0; j < jointCount; j++) {
               const jNode = asset.nodes[skin.joints[j]];
